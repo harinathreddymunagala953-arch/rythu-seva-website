@@ -1,35 +1,45 @@
-# Supabase setup for Rythu Seva
+# Supabase setup and maintenance for Rythu Seva
 
-This repository now includes the first shared-database schema at:
-`supabase/migrations/202612250001_initial_schema.sql`.
+The Rythu Seva website is already connected to its Supabase project. This guide records the setup and migration order for maintenance or a fresh environment.
 
-## 1. Create the free project
-1. Open https://supabase.com/dashboard and sign in.
-2. Create a new project named `rythu-seva`.
-3. Choose a strong database password and save it privately.
-4. Select a nearby region if available. Wait until the project reports that it is ready.
+## Existing project
 
-Free-tier quotas and availability are controlled by Supabase and may change. A free project is suitable for a pilot, not a promise of unlimited production capacity.
+- Website: https://harinathreddymunagala953-arch.github.io/rythu-seva-website/
+- Supabase project URL is configured in `supabase-client.js`.
+- Browser code must contain only the Supabase publishable key (or legacy anon key).
+- Never put a service-role/secret key, database password, access token or recovery code in GitHub or browser JavaScript.
 
-## 2. Create the database tables and security policies
-1. In the Supabase project, open **SQL Editor** → **New query**.
-2. Open this repository file: `supabase/migrations/202612250001_initial_schema.sql`.
-3. Copy its full contents into the SQL Editor and run it.
-4. Confirm the tables and Row Level Security (RLS) policies were created.
+## Migration files
 
-## 3. Enable sign-in
-1. Open **Authentication** → **Providers** → **Email**.
-2. Enable Email provider.
-3. Keep email confirmation enabled for a real customer launch.
-4. Under **Authentication** → **URL Configuration**, add the deployed GitHub Pages URL to Site URL and Redirect URLs:
-   `https://harinathreddymunagala953-arch.github.io/rythu-seva-website/`
+The repository stores the database SQL under `supabase/migrations/`. For a **fresh** Supabase project, run the files in this order in SQL Editor:
 
-Phone OTP is not configured in this first database migration. Do not promise phone-based login until an SMS provider and verification flow are configured and tested.
+1. `202612250001_initial_schema.sql`
+2. `202612250002_auth_profile_trigger.sql`
+3. `202612250003_farmer_offer_responses.sql`
+4. `202612250004_admin_procurement_review.sql`
+5. `202612250005_harvester_admin_review.sql`
+6. `202612260001_procurement_inspection_purchase.sql`
+7. `202612260002_payment_tracking_and_inspection_guard.sql`
+8. `202612260003_inventory_resale_workflow.sql`
+9. `202612260004_security_hardening.sql`
 
-## 4. Create the first admin safely
-1. Register the intended admin account through Supabase Auth.
-2. In **Authentication** → **Users**, copy that account's UUID.
-3. In SQL Editor, run the following after replacing the UUID with the actual account ID:
+**For the existing project:** the first eight migrations were previously run during setup. The new security-hardening migration (step 9) still needs to be run once. Open Supabase Dashboard → SQL Editor → New query, paste the complete contents of `202612260004_security_hardening.sql`, and run it. It restricts customer inventory reads to stock published for resale and explicitly grants the admin booking-status update permission (RLS still restricts the action to admins).
+
+Do not rerun earlier non-idempotent migrations on the existing database. The migration files are the source-controlled SQL record; applying them manually in SQL Editor does not automatically populate the Supabase CLI migration history.
+
+## Authentication
+
+- Email/password sign-in and registration are configured in the website.
+- Email confirmation behavior is controlled in Supabase Authentication → Providers → Email.
+- The deployed website URL must be listed under Authentication → URL Configuration → Site URL and Redirect URLs:
+  `https://harinathreddymunagala953-arch.github.io/rythu-seva-website/`
+- Phone OTP is not configured yet.
+
+## First admin account
+
+1. Register the intended admin account through the website.
+2. In Supabase Authentication → Users, copy that account's UUID.
+3. In SQL Editor, assign the admin role only to the trusted owner account:
 
 ```sql
 update public.profiles
@@ -37,24 +47,12 @@ set role = 'admin'
 where id = 'REPLACE-WITH-AUTH-USER-UUID';
 ```
 
-Only do this for a trusted owner/admin account. Do not expose admin credentials.
+Do not share admin credentials. Ordinary customer accounts must never be assigned the admin role.
 
-## 5. Send the public browser credentials for integration
-Open **Project Settings** → **API** (or **Data API**, depending on dashboard layout). Provide only:
-- Project URL
-- Publishable key (or legacy anon public key)
+## Current workflow and launch limitations
 
-These are intended for browser use when RLS is correctly configured. **Never share the service_role / secret key, database password, access token, or recovery codes.** Do not put any secret key in GitHub or website JavaScript.
+The shared database workflows cover crop listings/offers, harvester registration/bookings, procurement inspection/purchase, farmer payment-status recording, inventory and customer resale requests. The site does not itself transfer money; only mark a farmer payment as paid after the real payment is completed and a transaction reference or cash receipt is recorded.
 
-## Important launch gate
-The schema is committed, but it is not active until it is run inside your Supabase project. The existing website still uses browser-local demo storage until the frontend is connected to this project and tested. Do not accept real customer transactions yet.
+Before a public launch, test with separate farmer, buyer, harvester-owner and admin accounts. Confirm that ordinary customers cannot access admin actions or unpublished inventory, and that customers can read only their own private records. Also test resale stock reservation and cancellation, payment records, mobile layouts, privacy notice/consent, backups, retention, abuse controls and operational support.
 
-Before inviting customers, test with two separate accounts/devices:
-- Farmer creates a listing; buyer can see approved listing and submit an offer.
-- Farmer sees offers for their own listing; unrelated users cannot read private records.
-- Harvester owner registers a machine; admin approves it; farmer submits a booking.
-- Farmer submits procurement; admin records inspection and purchase; inventory is created only after purchase confirmation.
-- Customer requests resale from available inventory.
-- Admin-only actions are denied to ordinary customer accounts.
-
-Also configure backups, privacy notice/consent, data retention, abuse controls, operational support and any legal/business requirements before a public commercial launch.
+Review Supabase free-tier quotas and pricing as usage grows. Do not treat this pilot configuration as unlimited or production-certified.
