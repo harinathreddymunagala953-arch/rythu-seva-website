@@ -48,7 +48,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          for required in ['id="rsAuthBar"', 'id="rsAuthState"', 'id="rsSignIn"', 'id="rsSignUp"', 'src="./supabase-client.js"', 'src="./supabase-app.js"']:
+          for required in ['id="rsAuthBar"', 'id="rsAuthState"', 'id="rsSignIn"', 'id="rsSignUp"', "loadScript('./supabase-client.js", "loadScript('./supabase-app.js"]:
               if required not in html:
                   raise SystemExit("Missing required authentication integration element: " + required)
           print("Validated static authentication controls and Supabase script references")
