@@ -22,8 +22,9 @@ The repository stores the database SQL under `supabase/migrations/`. For a **fre
 7. `202612260002_payment_tracking_and_inspection_guard.sql`
 8. `202612260003_inventory_resale_workflow.sql`
 9. `202612260004_security_hardening.sql`
+10. `202612260005_public_pilot_guardrails.sql`
 
-**For the existing project:** the first eight migrations were previously run during setup. The new security-hardening migration (step 9) still needs to be run once. Open Supabase Dashboard → SQL Editor → New query, paste the complete contents of `202612260004_security_hardening.sql`, and run it. It restricts customer inventory reads to stock published for resale and explicitly grants the admin booking-status update permission (RLS still restricts the action to admins).
+**For the existing project:** the first eight migrations were previously run during setup. The security-hardening migration (step 9) and public-pilot guardrails migration (step 10) must both be applied to the existing project if not already run. The security-hardening migration restricts customer inventory reads to published stock and grants booking status updates under admin-only RLS. The public-pilot guardrails restrict buyer offers to approved listings, prevent self-offers and bookings against inactive/self-owned machines, and enforce safe resale order transitions. Run step 10 once in Supabase SQL Editor; do not rerun migrations already applied.
 
 Do not rerun earlier non-idempotent migrations on the existing database. The migration files are the source-controlled SQL record; applying them manually in SQL Editor does not automatically populate the Supabase CLI migration history.
 
