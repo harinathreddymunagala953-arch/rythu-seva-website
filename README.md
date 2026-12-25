@@ -15,6 +15,8 @@
 - Farmer payment status tracking. The website records payment status and a receipt/reference; it does not transfer money.
 - Rythu Seva inventory pricing/publication and customer resale requests with stock reservation and cancellation return.
 - Admin review panels and decision history.
+- Public-pilot database guardrails for approved-listing offers, active-machine bookings and valid resale order transitions.
+- Plain-language privacy notice and service terms at `legal.html`.
 - Responsive desktop/mobile layout and English/Telugu language toggle.
 - The Find Farm Workers section is intentionally excluded.
 
@@ -22,7 +24,7 @@
 
 The website is connected to the Supabase project through `supabase-client.js` and `supabase-app.js`. Browser code uses only the Supabase publishable key; database permissions are enforced with RLS and admin-only database functions.
 
-The following workflows have been exercised during setup: account registration, crop listing submission and approval, buyer offer submission and farmer acceptance, harvester registration and approval, booking submission, procurement approval/rejection, inspection, purchase confirmation and inventory creation. The latest source now includes an admin harvester-booking review panel; its status updates require the pending security-hardening migration. The purchased crop payment status was visible as Pending. Customer resale, admin booking decisions in the new panel and completed payment still require end-to-end testing.
+The following workflows have been exercised during setup: account registration, crop listing submission and approval, buyer offer submission and farmer acceptance, harvester registration and approval, booking submission, procurement approval/rejection, inspection, purchase confirmation and inventory creation. The latest source now includes an admin harvester-booking review panel; its status updates require the pending security-hardening migration. The purchased crop payment status was visible as Pending. The admin harvester-booking panel was tested for confirmation and customer-side status visibility. Full customer resale lifecycle (request, confirm, fulfil, cancel/stock restoration), payment receipt recording, and negative authorization tests still require a final controlled test.
 
 ## Live mandi data
 
@@ -40,7 +42,7 @@ The following workflows have been exercised during setup: account registration, 
 - No online UPI/card payment is processed. An admin may mark farmer payment as paid only after an actual cash/UPI/bank payment and a reference/receipt is recorded.
 - Notifications, verified customer contact exchange, dispute handling, document/image uploads and full operational support are not complete.
 - Marketplace reference rates are illustrative, not live mandi prices or guaranteed purchase offers.
-- The current GitHub Pages + Supabase setup is a pilot foundation, not a claim of production readiness. Before inviting the public, complete two-account authorization tests, mobile/browser testing, privacy notice/consent, backups, data retention, abuse controls, monitoring and business/legal review. Review Supabase quotas and costs as usage grows.
+- The current GitHub Pages + Supabase setup is a pilot foundation, not a claim of production readiness. Before public launch, apply migration `202612260005_public_pilot_guardrails.sql`, complete negative authorization and resale stock tests, mobile/browser testing, publish operator contact details, configure backups/monitoring, review retention and abuse controls, and obtain local business/legal review. The legal page is a plain-language starting point, not legal advice. Review Supabase quotas and costs as usage grows.
 
 Never put a Supabase service-role/secret key, database password, access token or recovery code in browser code or GitHub. The publishable key is designed for browser use only when RLS is correctly configured.
 
