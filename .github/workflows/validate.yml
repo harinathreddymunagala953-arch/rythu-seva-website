@@ -28,16 +28,17 @@ jobs:
           if "Find Farm Workers" in html:
               raise SystemExit("Removed Find Farm Workers section has reappeared")
           scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
-          if len(scripts) != 1:
-              raise SystemExit(f"Expected one inline script, found {len(scripts)}")
-          Path("/tmp/rythu-seva.js").write_text(scripts[0], encoding="utf-8")
+          if not scripts:
+              raise SystemExit("No inline JavaScript scripts found")
+          for index, script in enumerate(scripts):
+              Path(f"/tmp/rythu-seva-{index}.js").write_text(script, encoding="utf-8")
           import json
           feed = json.loads(Path("data/mandi.json").read_text(encoding="utf-8"))
           if not isinstance(feed.get("data"), list):
               raise SystemExit("Mandi feed data must be a list")
           print(f"Validated {len(required)} website sections and {len(feed['data'])} cached mandi records")
           PY
-          node --check /tmp/rythu-seva.js
+          for script in /tmp/rythu-seva-*.js; do node --check "$script"; done
       - name: Validate mandi collector syntax
         run: python -m py_compile scripts/refresh_mandi.py
       - name: Validate external browser JavaScript
