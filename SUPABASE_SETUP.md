@@ -23,8 +23,9 @@ The repository stores the database SQL under `supabase/migrations/`. For a **fre
 8. `202612260003_inventory_resale_workflow.sql`
 9. `202612260004_security_hardening.sql`
 10. `202612260005_public_pilot_guardrails.sql`
+11. `202612260006_upi_qr_payments.sql`
 
-**For the existing project:** the first eight migrations were previously run during setup. The security-hardening migration (step 9) and public-pilot guardrails migration (step 10) must both be applied to the existing project if not already run. The security-hardening migration restricts customer inventory reads to published stock and grants booking status updates under admin-only RLS. The public-pilot guardrails restrict buyer offers to approved listings, prevent self-offers and bookings against inactive/self-owned machines, and enforce safe resale order transitions. Run step 10 once in Supabase SQL Editor; do not rerun migrations already applied.
+**For the existing project:** the first eight migrations were previously run during setup. The security-hardening migration (step 9) and public-pilot guardrails migration (step 10) must both be applied to the existing project if not already run. The security-hardening migration restricts customer inventory reads to published stock and grants booking status updates under admin-only RLS. The public-pilot guardrails restrict buyer offers to approved listings, prevent self-offers and bookings against inactive/self-owned machines, and enforce safe resale order transitions. The UPI payment migration adds payment references and admin verification for accepted crop offers and confirmed harvester bookings. For the existing project, run migration 11 once in Supabase SQL Editor after the previous migrations; do not rerun migrations already applied.
 
 Do not rerun earlier non-idempotent migrations on the existing database. The migration files are the source-controlled SQL record; applying them manually in SQL Editor does not automatically populate the Supabase CLI migration history.
 
@@ -52,7 +53,7 @@ Do not share admin credentials. Ordinary customer accounts must never be assigne
 
 ## Current workflow and launch limitations
 
-The shared database workflows cover crop listings/offers, harvester registration/bookings, procurement inspection/purchase, farmer payment-status recording, inventory and customer resale requests. The site does not itself transfer money; only mark a farmer payment as paid after the real payment is completed and a transaction reference or cash receipt is recorded.
+The shared database workflows cover crop listings/offers, harvester registration/bookings, procurement inspection/purchase, farmer payment-status recording, inventory and customer resale requests. UPI QR payment collection is available for accepted buyer offers and confirmed harvester bookings: the customer scans the QR, submits the UTR, and an admin verifies the actual bank/UPI credit before marking it paid. This is not an automatic payment gateway; the operator receives the funds at UPI ID 9640621373@ybl and must settle amounts owed to farmers or harvester owners. Procurement farmer payments remain a separate admin-recorded payout workflow.
 
 Before a public launch, test with separate farmer, buyer, harvester-owner and admin accounts. Confirm that ordinary customers cannot access admin actions or unpublished inventory, and that customers can read only their own private records. Also test resale stock reservation and cancellation, payment records, mobile layouts, privacy notice/consent, backups, retention, abuse controls and operational support.
 
