@@ -477,10 +477,35 @@
     $('rsRefreshDecisionHistory').onclick=loadAdminDecisionHistory;
   }
 
+  // Admin harvester booking review. Booking visibility is enforced by RLS;
+  // status changes are additionally restricted to admins by the database policy.
+  async function loadAdminHarvesterBookings(){
+    const page=$('admin'); if(!page)return;
+    let panel=$('rsAdminHarvesterBookings');
+    if(!panel){panel=document.createElement('div');panel.id='rsAdminHarvesterBookings';panel.className='panel';const heading=page.querySelector('.sectionhead');if(heading)heading.insertAdjacentElement('afterend',panel);else page.prepend(panel);}
+    if(!currentUser){panel.innerHTML='<h3>Harvester booking requests</h3><p class="muted">Sign in with the administrator account.</p>';return;}
+    const profile=await sb.from('profiles').select('role').eq('id',currentUser.id).maybeSingle();
+    if(profile.error||profile.data?.role!=='admin'){panel.innerHTML='<h3>Harvester booking requests</h3><p class="muted">Admin access required.</p>';return;}
+    panel.innerHTML='<h3>Harvester booking requests</h3><p class="muted">Loading customer bookings…</p>';
+    const result=await sb.from('harvester_bookings').select('id,machine_id,farmer_id,crop,acres,village,requested_date,notes,status,created_at').order('created_at',{ascending:false}).limit(100);
+    if(result.error){panel.innerHTML='<h3>Harvester booking requests</h3><p class="notice">Could not load bookings: '+escapeHtml(result.error.message)+'</p><button class="btn outline" id="rsRefreshBookings">Retry</button>';$('rsRefreshBookings').onclick=loadAdminHarvesterBookings;return;}
+    const bookings=result.data||[];
+    const machineIds=[...new Set(bookings.map(x=>x.machine_id).filter(Boolean))];
+    let machines=[];
+    if(machineIds.length){const m=await sb.from('harvester_machines').select('id,machine_name,owner_name,contact_phone').in('id',machineIds);if(m.error){panel.innerHTML='<h3>Harvester booking requests</h3><p class="notice">Could not load machine details: '+escapeHtml(m.error.message)+'</p>';return;}machines=m.data||[];}
+    const machineMap=new Map(machines.map(x=>[x.id,x]));
+    panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3>Harvester booking requests</h3><p class="muted">Confirm a request to approve the booking. Mark completed only after the service is delivered.</p></div><button class="btn outline" id="rsRefreshBookings">Refresh bookings</button></div>'+
+      (bookings.length?bookings.map(b=>{const m=machineMap.get(b.machine_id)||{};const actions=b.status==='requested'?'<button class="btn" data-rs-booking="'+b.id+'" data-rs-booking-status="confirmed">Approve / confirm</button><button class="btn danger" data-rs-booking="'+b.id+'" data-rs-booking-status="cancelled">Reject / cancel</button>':b.status==='confirmed'?'<button class="btn" data-rs-booking="'+b.id+'" data-rs-booking-status="completed">Mark completed</button><button class="btn danger" data-rs-booking="'+b.id+'" data-rs-booking-status="cancelled">Cancel</button>':'';
+        return '<div class="card" style="margin:10px 0"><b>'+escapeHtml(b.crop)+' · '+escapeHtml(b.acres)+' acres</b><p>Machine: '+escapeHtml(m.machine_name||'Machine record unavailable')+' · Owner: '+escapeHtml(m.owner_name||'—')+(m.contact_phone?'<br>Owner phone: '+escapeHtml(m.contact_phone):'')+'<br>Field: '+escapeHtml(b.village)+'<br>Requested date: '+escapeHtml(b.requested_date||'Not specified')+'<br>Status: <b>'+escapeHtml(b.status)+'</b><br>Submitted: '+escapeHtml(b.created_at?new Date(b.created_at).toLocaleString('en-IN'):'—')+(b.notes?'<br>Notes: '+escapeHtml(b.notes):'')+'</p><div class="actions">'+actions+'</div></div>';
+      }).join(''):'<p class="empty">No harvester booking requests yet.</p>');
+    $('rsRefreshBookings').onclick=loadAdminHarvesterBookings;
+    panel.querySelectorAll('[data-rs-booking]').forEach(button=>button.onclick=async()=>{const status=button.dataset.rsBookingStatus;const prompt=status==='confirmed'?'Confirm this harvester booking?':status==='completed'?'Confirm the machinery service has been completed?':'Cancel this booking request?';if(!confirm(prompt))return;button.disabled=true;const {data,error}=await sb.from('harvester_bookings').update({status}).eq('id',button.dataset.rsBooking).eq('status',status==='confirmed'?'requested':'confirmed').select('id,status').maybeSingle();if(error){notify('Booking status could not be updated: '+error.message);button.disabled=false;return;}if(!data){notify('No booking was updated. Refresh and check its current status.');return;}notify('Booking status updated to '+status+'.');await loadAdminHarvesterBookings();});
+  }
+
   const adminShowPage=window.showPage;
   window.showPage=function(id){
     adminShowPage(id);
-    if(id==='admin'){loadAdminPurchasedCrops();loadAdminInventoryAndResale();loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();loadAdminDecisionHistory();}
+    if(id==='admin'){loadAdminHarvesterBookings();loadAdminPurchasedCrops();loadAdminInventoryAndResale();loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();loadAdminDecisionHistory();}
   };
 
   const oldRenderAll=window.renderAll;
