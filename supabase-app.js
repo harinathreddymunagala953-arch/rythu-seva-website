@@ -370,6 +370,32 @@
     panel.querySelectorAll('[data-rs-purchase]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));if(!confirm('Confirm purchase and add this quantity to Rythu Seva inventory?'))return;const {data,error}=await sb.rpc('admin_confirm_procurement_purchase',{p_request_id:f.dataset.rsPurchase,p_final_weight:Number(v.weight),p_final_rate:Number(v.rate),p_storage_location:v.storage});if(error){notify('Purchase not confirmed: '+error.message);return;}notify('Purchase confirmed. Inventory batch '+data.id+' created; payment is pending.');await loadAdminProcurementRequests();});
     panel.querySelectorAll('[data-rs-payment]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));if(!confirm('Confirm that the farmer has actually received this payment?'))return;const {error}=await sb.rpc('admin_mark_procurement_paid',{p_request_id:f.dataset.rsPayment,p_payment_reference:v.reference});if(error){notify('Payment status not updated: '+error.message);return;}notify('Farmer payment marked as paid.');await loadAdminProcurementRequests();await loadAdminDecisionHistory();});
   }
+  // Dedicated purchased-crops and farmer-payment panel, shown at the top of Admin Dashboard.
+  async function loadAdminPurchasedCrops(){
+    const adminPage=$('admin'); if(!adminPage)return;
+    let panel=$('rsAdminPurchasedCrops');
+    if(!panel){panel=document.createElement('div');panel.id='rsAdminPurchasedCrops';panel.className='panel';panel.style.border='2px solid #238653';panel.style.marginBottom='18px';adminPage.insertAdjacentElement('afterbegin',panel);}
+    if(!currentUser){panel.innerHTML='<h3>Purchased Crops & Farmer Payments</h3><p class="muted">Sign in with the administrator account.</p>';return;}
+    const profile=await sb.from('profiles').select('role').eq('id',currentUser.id).maybeSingle();
+    if(profile.error||profile.data?.role!=='admin'){panel.innerHTML='<h3>Purchased Crops & Farmer Payments</h3><p class="muted">Admin access required.</p>';return;}
+    panel.innerHTML='<h3>Purchased Crops & Farmer Payments</h3><p class="muted">Loading purchased crop records…</p>';
+    const {data,error}=await sb.from('procurement_requests')
+      .select('id,crop,unit,village,mandal,final_weight,final_rate,payment_status,payment_reference,updated_at,created_at')
+      .eq('status','purchased').order('updated_at',{ascending:false});
+    if(error){panel.innerHTML='<h3>Purchased Crops & Farmer Payments</h3><p class="notice">Could not load purchased crops: '+escapeHtml(error.message)+'</p><button class="btn outline" id="rsRefreshPurchasedCrops">Retry</button>';$('rsRefreshPurchasedCrops').onclick=loadAdminPurchasedCrops;return;}
+    panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3>Purchased Crops & Farmer Payments</h3><p class="muted">All procurement requests confirmed as purchased, with farmer payment status.</p></div><button class="btn outline" id="rsRefreshPurchasedCrops">Refresh purchased crops</button></div>'+
+      (data&&data.length?data.map(x=>'<div class="card" style="margin:12px 0"><h4>'+escapeHtml(x.crop)+' · '+escapeHtml(x.final_weight)+' '+escapeHtml(x.unit)+'</h4><p>'+escapeHtml(x.village)+', '+escapeHtml(x.mandal)+'<br>Purchase rate: ₹'+Number(x.final_rate||0).toLocaleString('en-IN')+'/'+escapeHtml(x.unit)+'<br>Total payable: <b>₹'+(Number(x.final_weight||0)*Number(x.final_rate||0)).toLocaleString('en-IN')+'</b><br>Payment status: <b>'+escapeHtml(x.payment_status||'pending')+'</b>'+(x.payment_reference?'<br>Payment reference: '+escapeHtml(x.payment_reference):'')+'</p>'+(x.payment_status==='pending'?'<form data-rs-payment-top="'+x.id+'"><div class="field"><label>UPI / bank transaction reference or cash receipt number</label><input name="reference" required maxlength="120"></div><button class="btn">Confirm farmer payment</button><p class="muted">Only submit after the farmer has actually received payment.</p></form>':'')+'</div>').join(''):'<p class="empty">No purchased crops found yet. A request appears here only after you use “Confirm purchase & create inventory”.</p>');
+    $('rsRefreshPurchasedCrops').onclick=loadAdminPurchasedCrops;
+    panel.querySelectorAll('[data-rs-payment-top]').forEach(form=>form.onsubmit=async e=>{
+      e.preventDefault();const v=Object.fromEntries(new FormData(form));
+      if(!confirm('Confirm that the farmer has actually received this payment?'))return;
+      const {error}=await sb.rpc('admin_mark_procurement_paid',{p_request_id:form.dataset.rsPaymentTop,p_payment_reference:v.reference});
+      if(error){notify('Payment status not updated: '+error.message);return;}
+      notify('Farmer payment marked as paid.');
+      await loadAdminPurchasedCrops();await loadAdminDecisionHistory();
+    });
+  }
+
   async function updateProcurementStatus(id,status){
     if(!currentUser){notify('Sign in as admin first.');return;}
     if(!confirm('Are you sure you want to '+(status==='approved'?'approve':'reject')+' this request? Approval is not purchase or payment.'))return;
@@ -408,7 +434,7 @@
   const adminShowPage=window.showPage;
   window.showPage=function(id){
     adminShowPage(id);
-    if(id==='admin'){loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();loadAdminDecisionHistory();}
+    if(id==='admin'){loadAdminPurchasedCrops();loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();loadAdminDecisionHistory();}
   };
 
   const oldRenderAll=window.renderAll;
