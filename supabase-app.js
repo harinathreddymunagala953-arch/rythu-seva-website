@@ -7,6 +7,8 @@
   const $ = id => document.getElementById(id);
   let currentUser = null;
   let remoteListings = [];
+  // Do not display browser-only demo counts as if they were shared database totals.
+  ['statListings','statMachines','statOrders'].forEach(id => { if($(id)) $(id).textContent='—'; });
 
   // Keep authentication controls in the page shell so they remain visible
   // even if the Supabase SDK fails to load.
@@ -77,10 +79,13 @@
     $('rsSignOut').style.display=user?'inline-block':'none';
   }
   async function loadRemoteListings() {
+    const listingHost=$('listingList');
+    if(listingHost) listingHost.innerHTML='<div class="empty">Loading approved shared crop listings…</div>';
     try {
       const {data,error}=await sb.from('crop_listings').select('id,crop,variety,quantity,unit,expected_price,village,mandal,notes,status,created_at,farmer_id').in('status',['approved']).order('created_at',{ascending:false});
       if(error) throw error;
       remoteListings=data||[];
+      if($('statListings')) $('statListings').textContent=remoteListings.length;
       const host=$('listingList');
       if(!host) return;
       const demoNotice='<div class="notice">Only approved customer listings from the shared database are shown here. Listings you create are reviewed before publication.</div>';
@@ -90,7 +95,11 @@
         ${escapeHtml(x.notes||'')}<br><span class="price">${x.expected_price?'₹'+Number(x.expected_price).toLocaleString('en-IN')+' / '+escapeHtml(x.unit):'Price negotiable'}</span></p>
         <button class="btn" data-offer-id="${x.id}">Make an offer</button></div>`).join(''):'<div class="empty">No approved customer crop listings yet. Sign in to submit a listing for admin review.</div>');
       host.querySelectorAll('[data-offer-id]').forEach(b=>b.onclick=()=>submitOffer(b.dataset.offerId));
-    } catch(e) { notify('Could not load shared crop listings: '+e.message); }
+    } catch(e) {
+      remoteListings=[];
+      if(listingHost) listingHost.innerHTML='<div class="notice">Shared crop listings are temporarily unavailable. Demo listings are hidden until the database connection is restored.</div>';
+      notify('Could not load shared crop listings: '+e.message);
+    }
   }
   function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   async function submitOffer(listingId) {
@@ -152,8 +161,10 @@
   }
   async function loadMachines(){
     const host=$('machineList');if(!host)return;
+    host.innerHTML='<div class="empty">Loading approved harvester registrations…</div>';
     const {data,error}=await sb.from('harvester_machines').select('id,owner_name,machine_name,crops,village,mandal,rate_per_acre').eq('status','active').order('created_at',{ascending:false});
     if(error){host.innerHTML='<div class="empty">Could not load machines: '+escapeHtml(error.message)+'</div>';return;}
+    if($('statMachines')) $('statMachines').textContent=(data||[]).length;
     host.innerHTML=(data||[]).map(m=>'<div class="card"><span class="tag">Approved machine</span><h3>🚜 '+escapeHtml(m.machine_name)+'</h3><p>'+escapeHtml(m.owner_name)+'<br>'+escapeHtml((m.crops||[]).join(', '))+'<br>'+escapeHtml(m.village)+', '+escapeHtml(m.mandal)+'<br><b>₹'+Number(m.rate_per_acre||0).toLocaleString('en-IN')+'/acre</b></p><button class="btn" data-book="'+m.id+'">Request booking</button></div>').join('')||'<div class="empty">No approved harvesters are listed yet.</div>';
     host.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>bookingForm(b.dataset.book));
   }
