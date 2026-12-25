@@ -344,10 +344,61 @@
     await loadAdminHarvesterMachines();
     await loadMachines();
   }
+
+  // Supabase-backed admin review for direct procurement requests.
+  async function loadAdminProcurementRequests(){
+    const adminPage=$('admin');
+    if(!adminPage)return;
+    let panel=$('rsAdminProcurementReview');
+    if(!panel){
+      panel=document.createElement('div');
+      panel.id='rsAdminProcurementReview';
+      panel.className='panel';
+      const machinePanel=$('rsAdminHarvesterReview');
+      if(machinePanel) machinePanel.insertAdjacentElement('afterend',panel);
+      else adminPage.appendChild(panel);
+    }
+    if(!currentUser){
+      panel.innerHTML='<h3>Crop procurement review</h3><p class="muted">Sign in with the administrator account.</p>';
+      return;
+    }
+    const profile=await sb.from('profiles').select('role').eq('id',currentUser.id).maybeSingle();
+    if(profile.error || profile.data?.role!=='admin'){
+      panel.innerHTML='<h3>Crop procurement review</h3><p class="muted">Admin access required to review procurement requests.</p>';
+      return;
+    }
+    panel.innerHTML='<h3>Crop procurement review</h3><p class="muted">Loading farmer requests…</p>';
+    const {data,error}=await sb.from('procurement_requests')
+      .select('id,crop,quantity,unit,village,mandal,expected_price,notes,status,created_at')
+      .in('status',['submitted','inspection_scheduled'])
+      .order('created_at',{ascending:true});
+    if(error){
+      panel.innerHTML='<h3>Crop procurement review</h3><p class="muted">Could not load requests: '+escapeHtml(error.message)+'</p>';
+      return;
+    }
+    const rows=data||[];
+    panel.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h3>Crop procurement review</h3><p class="muted">Review the farmer request, arrange physical quality/weight inspection, then approve or reject. Approval is not payment.</p></div><button class="btn outline" id="rsRefreshProcurement">Refresh</button></div>'+
+      (rows.length?rows.map(x=>'<div class="card" style="margin:12px 0"><span class="tag">'+escapeHtml(x.status)+'</span><h3>🌾 '+escapeHtml(x.crop)+' · '+escapeHtml(x.quantity)+' '+escapeHtml(x.unit)+'</h3><p>'+escapeHtml(x.village)+', '+escapeHtml(x.mandal)+(x.expected_price?'<br>Farmer expected price: ₹'+Number(x.expected_price).toLocaleString('en-IN')+'/'+escapeHtml(x.unit):'')+(x.notes?'<br>Notes: '+escapeHtml(x.notes):'')+'<br><span class="muted">Submitted '+escapeHtml(new Date(x.created_at).toLocaleString('en-IN'))+'</span></p><div class="actions"><button class="btn" data-rs-proc-approve="'+x.id+'">Approve request</button><button class="btn danger" data-rs-proc-reject="'+x.id+'">Reject</button></div></div>').join(''):'<div class="empty">There are no pending procurement requests.</div>');
+    $('rsRefreshProcurement').onclick=loadAdminProcurementRequests;
+    panel.querySelectorAll('[data-rs-proc-approve]').forEach(b=>b.onclick=()=>updateProcurementStatus(b.dataset.rsProcApprove,'approved'));
+    panel.querySelectorAll('[data-rs-proc-reject]').forEach(b=>b.onclick=()=>updateProcurementStatus(b.dataset.rsProcReject,'rejected'));
+  }
+  async function updateProcurementStatus(id,status){
+    if(!currentUser){notify('Sign in as admin first.');return;}
+    const verb=status==='approved'?'approve this procurement request':'reject this procurement request';
+    if(!confirm('Are you sure you want to '+verb+'? Approval does not confirm crop inspection, purchase or payment.'))return;
+    const {data,error}=await sb.from('procurement_requests').update({status,updated_at:new Date().toISOString()})
+      .eq('id',id).in('status',['submitted','inspection_scheduled']).select('id,status').maybeSingle();
+    if(error){notify('Could not update procurement request: '+error.message);return;}
+    if(!data){notify('No request was updated. Check admin permissions and refresh.');return;}
+    notify(status==='approved'?'Procurement request approved for the next inspection/purchase step.':'Procurement request rejected.');
+    await loadAdminProcurementRequests();
+  }
+
   const adminShowPage=window.showPage;
   window.showPage=function(id){
     adminShowPage(id);
-    if(id==='admin'){loadAdminCropListings();loadAdminHarvesterMachines();}
+    if(id==='admin'){loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();}
   };
 
   const oldRenderAll=window.renderAll;
