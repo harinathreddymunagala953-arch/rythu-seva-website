@@ -215,6 +215,65 @@
     $('inventoryList').innerHTML='<div class="notice">Inventory is managed by Rythu Seva staff and is not available for public sale in this customer view yet.</div>';
     $('resaleList').innerHTML='<div class="notice">Resale ordering will be enabled after staff inventory and order-fulfilment controls are implemented.</div>';
   }
+
+  // Supabase-backed admin review for farmer crop listings.
+  async function loadAdminCropListings(){
+    const adminPage=$('admin');
+    if(!adminPage)return;
+    let panel=$('rsAdminCropReview');
+    if(!panel){
+      panel=document.createElement('div');
+      panel.id='rsAdminCropReview';
+      panel.className='panel';
+      const heading=adminPage.querySelector('.sectionhead');
+      if(heading) heading.insertAdjacentElement('afterend',panel);
+      else adminPage.prepend(panel);
+    }
+    if(!currentUser){
+      panel.innerHTML='<h3>Shared crop listing review</h3><p class="muted">Sign in with the administrator account to review farmer submissions.</p>';
+      return;
+    }
+    panel.innerHTML='<h3>Shared crop listing review</h3><p class="muted">Checking administrator access…</p>';
+    const profileResult=await sb.from('profiles').select('role').eq('id',currentUser.id).maybeSingle();
+    if(profileResult.error){
+      panel.innerHTML='<h3>Shared crop listing review</h3><p class="muted">Could not verify admin access: '+escapeHtml(profileResult.error.message)+'</p>';
+      return;
+    }
+    if(profileResult.data?.role!=='admin'){
+      panel.innerHTML='<h3>Shared crop listing review</h3><p class="muted">Admin access required. Sign in with the account assigned the admin role.</p>';
+      return;
+    }
+    const result=await sb.from('crop_listings')
+      .select('id,crop,variety,quantity,unit,expected_price,village,mandal,notes,status,created_at,farmer_id')
+      .eq('status','pending').order('created_at',{ascending:true});
+    if(result.error){
+      panel.innerHTML='<h3>Shared crop listing review</h3><p class="muted">Could not load pending listings: '+escapeHtml(result.error.message)+'</p>';
+      return;
+    }
+    const rows=result.data||[];
+    panel.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h3>Shared crop listing review</h3><p class="muted">Review submissions from farmer accounts. Approved listings become visible in the buyer marketplace.</p></div><button class="btn outline" id="rsRefreshPending">Refresh</button></div>'+
+      (rows.length?rows.map(x=>'<div class="card" style="margin:12px 0"><span class="tag">Pending review</span><h3>🌾 '+escapeHtml(x.crop)+(x.variety?' · '+escapeHtml(x.variety):'')+'</h3><p><b>'+escapeHtml(x.quantity)+' '+escapeHtml(x.unit)+'</b> · Expected '+(x.expected_price?'₹'+Number(x.expected_price).toLocaleString('en-IN')+' / '+escapeHtml(x.unit):'Price negotiable')+'<br>'+escapeHtml(x.village)+', '+escapeHtml(x.mandal)+(x.notes?'<br>'+escapeHtml(x.notes):'')+'<br><span class="muted">Submitted '+escapeHtml(new Date(x.created_at).toLocaleString('en-IN'))+'</span></p><div class="actions"><button class="btn" data-rs-approve="'+x.id+'">Approve & publish</button><button class="btn danger" data-rs-reject="'+x.id+'">Reject</button></div></div>').join(''):'<div class="empty">There are no pending crop listings.</div>');
+    $('rsRefreshPending').onclick=loadAdminCropListings;
+    panel.querySelectorAll('[data-rs-approve]').forEach(b=>b.onclick=()=>updateCropListingStatus(b.dataset.rsApprove,'approved'));
+    panel.querySelectorAll('[data-rs-reject]').forEach(b=>b.onclick=()=>updateCropListingStatus(b.dataset.rsReject,'rejected'));
+  }
+  async function updateCropListingStatus(id,status){
+    if(!currentUser){notify('Sign in as admin first.');return;}
+    const action=status==='approved'?'publish this crop listing':'reject this crop listing';
+    if(!confirm('Are you sure you want to '+action+'?'))return;
+    const {data,error}=await sb.from('crop_listings').update({status,updated_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select('id,status').maybeSingle();
+    if(error){notify('Could not update listing: '+error.message);return;}
+    if(!data){notify('No listing was updated. Check admin permissions and refresh.');return;}
+    notify(status==='approved'?'Listing approved and published.':'Listing rejected.');
+    await loadAdminCropListings();
+    await loadRemoteListings();
+  }
+  const adminShowPage=window.showPage;
+  window.showPage=function(id){
+    adminShowPage(id);
+    if(id==='admin')loadAdminCropListings();
+  };
+
   const oldRenderAll=window.renderAll;
   if($('machineList'))loadMachines();
 
