@@ -1,0 +1,42 @@
+name: Validate Rythu Seva
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate website structure and inline JavaScript
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = ["id=\"home\"", "id=\"mandi\"", "id=\"harvesters\"", "id=\"market\"", "id=\"procurement\"", "id=\"orders\"", "id=\"admin\""]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing required website sections: " + ", ".join(missing))
+          if "Find Farm Workers" in html:
+              raise SystemExit("Removed Find Farm Workers section has reappeared")
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline script, found {len(scripts)}")
+          Path("/tmp/rythu-seva.js").write_text(scripts[0], encoding="utf-8")
+          import json
+          feed = json.loads(Path("data/mandi.json").read_text(encoding="utf-8"))
+          if not isinstance(feed.get("data"), list):
+              raise SystemExit("Mandi feed data must be a list")
+          print(f"Validated {len(required)} website sections and {len(feed['data'])} cached mandi records")
+          PY
+          node --check /tmp/rythu-seva.js
+      - name: Validate mandi collector syntax
+        run: python -m py_compile scripts/refresh_mandi.py
