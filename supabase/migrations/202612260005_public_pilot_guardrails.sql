@@ -47,6 +47,9 @@ begin
   if not public.is_admin() then
     raise exception 'Administrator access required.';
   end if;
+  if p_status is null or p_status not in ('confirmed', 'fulfilled', 'cancelled') then
+    raise exception 'Invalid resale order status.';
+  end if;
 
   select * into v_order
   from public.resale_orders
