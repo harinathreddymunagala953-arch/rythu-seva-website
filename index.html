@@ -58,8 +58,8 @@ function translateTextNode(node){
  if(!trimmed)return;
  if(!originalText.has(node))originalText.set(node,trimmed);
  const source=originalText.get(node), translated=teText[source];
- if(lang==='te'&&translated)node.nodeValue=current.replace(source,translated);
- else if(lang==='en'&&current!==source)node.nodeValue=current.replace(current.trim(),source);
+ if(lang==='te'&&translated&&current.includes(source)&&source!==translated)node.nodeValue=current.replace(source,translated);
+ else if(lang==='en'&&current.trim()!==source)node.nodeValue=current.replace(current.trim(),source);
 }
 function applyLanguage(){
  document.documentElement.lang=lang;
