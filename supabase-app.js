@@ -201,7 +201,45 @@
       if(error){html+='<div class="panel"><b>'+label+'</b><p class="muted">Could not load: '+escapeHtml(error.message)+'</p></div>';continue;}
       html+='<div class="panel"><h3>'+label+'</h3>'+(data?.length?'<div class="tablewrap"><table><thead><tr>'+Object.keys(data[0]).filter(k=>['crop','quantity','unit','status','village','mandal','offer_price','rate_per_acre','acres','created_at'].includes(k)).map(k=>'<th>'+escapeHtml(k)+'</th>').join('')+'</tr></thead><tbody>'+data.map(row=>'<tr>'+Object.keys(row).filter(k=>['crop','quantity','unit','status','village','mandal','offer_price','rate_per_acre','acres','created_at'].includes(k)).map(k=>'<td>'+escapeHtml(row[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="muted">No records yet.</p>')+'</div>';
     }
+    // Show offers received on this user's own crop listings (farmer view).
+    const {data:myListings,error:listErr}=await sb.from('crop_listings').select('id,crop,unit,village').eq('farmer_id',currentUser.id);
+    if(listErr){
+      html+='<div class="panel"><h3>Offers received on my listings</h3><p class="muted">Could not load your listings: '+escapeHtml(listErr.message)+'</p></div>';
+    } else {
+      const listingIds=(myListings||[]).map(x=>x.id);
+      let offers=[];
+      let offerErr=null;
+      if(listingIds.length){
+        const result=await sb.from('buyer_offers').select('id,listing_id,offer_price,quantity,message,status,created_at').in('listing_id',listingIds).order('created_at',{ascending:false});
+        offers=result.data||[]; offerErr=result.error;
+      }
+      const listingMap=new Map((myListings||[]).map(x=>[x.id,x]));
+      html+='<div class="panel"><h3>Offers received on my listings</h3>';
+      if(offerErr) html+='<p class="muted">Could not load offers: '+escapeHtml(offerErr.message)+'</p>';
+      else if(!offers.length) html+='<p class="muted">No buyer offers received yet.</p>';
+      else html+=offers.map(o=>{
+        const listing=listingMap.get(o.listing_id)||{};
+        const canRespond=o.status==='submitted';
+        return '<div class="card" style="margin:10px 0"><b>'+escapeHtml(listing.crop||'Crop listing')+'</b> · '+escapeHtml(listing.village||'')+
+          '<p>Buyer offer: <b>₹'+Number(o.offer_price).toLocaleString('en-IN')+' / '+escapeHtml(listing.unit||'unit')+'</b><br>Quantity: '+escapeHtml(o.quantity)+' '+escapeHtml(listing.unit||'')+
+          (o.message?'<br>Message: '+escapeHtml(o.message):'')+'<br>Status: <b>'+escapeHtml(o.status)+'</b></p>'+
+          (canRespond?'<div class="actions"><button class="btn" data-rs-offer-accept="'+o.id+'">Accept offer</button><button class="btn danger" data-rs-offer-reject="'+o.id+'">Reject offer</button></div>':'')+
+          '</div>';
+      }).join('');
+      html+='</div>';
+    }
     host.innerHTML=html;
+    host.querySelectorAll('[data-rs-offer-accept]').forEach(b=>b.onclick=()=>respondToBuyerOffer(b.dataset.rsOfferAccept,'accepted'));
+    host.querySelectorAll('[data-rs-offer-reject]').forEach(b=>b.onclick=()=>respondToBuyerOffer(b.dataset.rsOfferReject,'rejected'));
+  }
+  async function respondToBuyerOffer(id,status){
+    const label=status==='accepted'?'accept':'reject';
+    if(!confirm('Are you sure you want to '+label+' this buyer offer?'))return;
+    const {data,error}=await sb.from('buyer_offers').update({status}).eq('id',id).eq('status','submitted').select('id,status').maybeSingle();
+    if(error){notify('Could not update offer: '+error.message);return;}
+    if(!data){notify('Offer was not updated. Confirm the farmer-offer permission migration has been applied.');return;}
+    notify(status==='accepted'?'Buyer offer accepted. Contact details/payment coordination still need to be handled separately.':'Buyer offer rejected.');
+    await loadMyActivity();
   }
   const oldOpenForm=window.openForm;
   window.openForm=function(type){if(type==='machine')return machineForm();if(type==='procurement')return procurementForm();if(type==='listing')return openSharedListingForm();return oldOpenForm(type);};
