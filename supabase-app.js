@@ -4,20 +4,32 @@
  */
 (() => {
   const sb = window.rythuSupabase;
-  if (!sb) return;
   const $ = id => document.getElementById(id);
   let currentUser = null;
   let remoteListings = [];
 
-  const auth = document.createElement('div');
-  auth.id = 'rsAuthBar';
-  auth.style.cssText = 'max-width:1180px;margin:12px auto 0;padding:0 17px;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap';
-  auth.innerHTML = `
-    <span id="rsAuthState" class="muted">Not signed in</span>
-    <button class="btn outline" id="rsSignIn">Sign in</button>
-    <button class="btn" id="rsSignUp">Create account</button>
-    <button class="btn danger" id="rsSignOut" style="display:none">Sign out</button>`;
-  document.querySelector('header').insertAdjacentElement('afterend', auth);
+  // Keep authentication controls in the page shell so they remain visible
+  // even if the Supabase SDK fails to load.
+  const auth = $('rsAuthBar') || (() => {
+    const bar = document.createElement('div');
+    bar.id = 'rsAuthBar';
+    bar.style.cssText = 'max-width:1180px;margin:12px auto 0;padding:0 17px;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap';
+    bar.innerHTML = `
+      <span id="rsAuthState" class="muted">Not signed in</span>
+      <button class="btn outline" id="rsSignIn">Sign in</button>
+      <button class="btn" id="rsSignUp">Create account</button>
+      <button class="btn danger" id="rsSignOut" style="display:none">Sign out</button>`;
+    document.querySelector('header')?.insertAdjacentElement('afterend', bar);
+    return bar;
+  })();
+
+  if (!sb) {
+    const state = $('rsAuthState');
+    if (state) state.textContent = 'Sign-in unavailable: Supabase connection did not initialize.';
+    ['rsSignIn','rsSignUp','rsSignOut'].forEach(id => { const button=$(id); if(button) button.disabled=true; });
+    console.error('Rythu Seva authentication unavailable: Supabase client is missing.');
+    return;
+  }
 
   function authDialog(mode) {
     const form = document.createElement('form');
