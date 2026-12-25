@@ -23,6 +23,8 @@ using (payer_id = auth.uid() or public.is_admin());
 grant select on public.payment_records to authenticated;
 revoke insert, update, delete on public.payment_records from anon, authenticated;
 
+create unique index if not exists payment_records_utr_unique on public.payment_records (upper(utr));
+
 create or replace function public.submit_upi_payment(
   p_payment_type text,
   p_reference_id uuid,
@@ -57,14 +59,18 @@ begin
     raise exception 'Payment is available only for an accepted crop offer or confirmed booking with a valid amount.';
   end if;
 
+  if exists (select 1 from public.payment_records where payment_type = p_payment_type and reference_id = p_reference_id and payer_id = v_user and status = 'paid') then
+    raise exception 'This payment has already been verified as paid.';
+  end if;
+
   insert into public.payment_records(payment_type,reference_id,payer_id,amount,utr,status)
   values(p_payment_type,p_reference_id,v_user,v_amount,trim(p_utr),'pending_verification')
   on conflict(payment_type,reference_id,payer_id) do update
     set utr = excluded.utr,
         amount = excluded.amount,
-        status = case when payment_records.status = 'paid' then 'paid' else 'pending_verification' end,
-        verified_at = case when payment_records.status = 'paid' then payment_records.verified_at else null end,
-        verified_by = case when payment_records.status = 'paid' then payment_records.verified_by else null end
+        status = 'pending_verification',
+        verified_at = null,
+        verified_by = null
   returning * into v_row;
 
   return v_row;
