@@ -417,6 +417,8 @@
       notify('Farmer payment marked as paid.');
       await loadAdminPurchasedCrops();await loadAdminDecisionHistory();
     });
+    // Load the resale panel after the purchased-crops panel exists in the DOM.
+    await loadAdminInventoryAndResale();
   }
 
   async function updateProcurementStatus(id,status){
