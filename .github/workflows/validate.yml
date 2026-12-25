@@ -40,3 +40,15 @@ jobs:
           node --check /tmp/rythu-seva.js
       - name: Validate mandi collector syntax
         run: python -m py_compile scripts/refresh_mandi.py
+      - name: Validate external browser JavaScript
+        run: |
+          node --check supabase-client.js
+          node --check supabase-app.js
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          for required in ['id="rsAuthBar"', 'id="rsAuthState"', 'id="rsSignIn"', 'id="rsSignUp"', 'src="./supabase-client.js"', 'src="./supabase-app.js"']:
+              if required not in html:
+                  raise SystemExit("Missing required authentication integration element: " + required)
+          print("Validated static authentication controls and Supabase script references")
+          PY
