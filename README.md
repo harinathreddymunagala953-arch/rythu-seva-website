@@ -24,6 +24,16 @@
 - Only returned records are shown. Missing crop reports are not replaced with made-up prices.
 - Feed availability and coverage can vary by crop and market. For example, Bengal gram may have no matching report in a particular refresh.
 
+
+## Supabase backend foundation (in progress)
+
+- Initial PostgreSQL schema and row-level security: `supabase/migrations/202612250001_initial_schema.sql`.
+- Auth-user profile creation trigger: `supabase/migrations/202612250002_auth_profile_trigger.sql`.
+- Setup, admin bootstrap and safe key handling: `SUPABASE_SETUP.md`.
+- The schema is committed to GitHub but has **not** been applied to a live Supabase project yet.
+- The website frontend has **not** yet been connected to Supabase. Existing customer workflows remain local-browser demo workflows until integration and two-account tests pass.
+- Do not put a Supabase service-role/secret key in browser code or GitHub.
+
 ## Run locally
 
 Open `index.html` in a modern browser. No installation is required. For the mandi JSON fetch to work locally, serve the folder through a local static HTTP server (rather than opening the file with a `file://` URL).
