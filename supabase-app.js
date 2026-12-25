@@ -126,8 +126,6 @@
   $('cropFilter').addEventListener('change',()=>{});
   sb.auth.onAuthStateChange((_event,session)=>{showAuth(session?.user||null);});
   sb.auth.getSession().then(({data})=>{showAuth(data.session?.user||null);});
-  const listingButton=document.querySelector('button[onclick="openForm(\'listing\')"]');
-  if(listingButton) listingButton.addEventListener('click',e=>{e.preventDefault();openSharedListingForm();});
   const originalShowPage=window.showPage;
   window.showPage=function(id){originalShowPage(id);if(id==='market')loadRemoteListings();};
   loadRemoteListings();
