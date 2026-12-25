@@ -58,7 +58,22 @@ let data;try{data=JSON.parse(localStorage.getItem('rythuSevaV2'))||structuredClo
 'Customer name':'వినియోగదారుడి పేరు','Quantity to sell':'అమ్మే పరిమాణం','Sale rate per unit (₹)':'యూనిట్‌కు అమ్మకపు ధర (₹)','Unit':'కొలమానం','Quintal':'క్వింటాల్','Kg':'కిలో','Tonne':'టన్ను',
 'No live feed available.':'ప్రస్తుత మార్కెట్ ధరల సమాచారం అందుబాటులో లేదు.','No reported records for this selection.':'ఈ ఎంపికకు ధరల వివరాలు లేవు.',
 'Loading latest market report…':'తాజా మార్కెట్ నివేదిక లోడ్ అవుతోంది…','Fetching latest cached report…':'తాజా నిల్వ నివేదికను పొందుతోంది…',
-'Connecting farmers, machinery owners and crop buyers.':'రైతులు, యంత్రాల యజమానులు మరియు పంట కొనుగోలుదారులను కలుపుతోంది.'
+'Connecting farmers, machinery owners and crop buyers.':'రైతులు, యంత్రాల యజమానులు మరియు పంట కొనుగోలుదారులను కలుపుతోంది.',
+'Sign in':'లాగిన్','Create account':'ఖాతా సృష్టించండి','Sign out':'లాగ్ అవుట్','Not signed in':'లాగిన్ కాలేదు',
+'Harvester booking requests':'హార్వెస్టర్ బుకింగ్ అభ్యర్థనలు','Loading customer bookings…':'వినియోగదారుల బుకింగ్‌లు లోడ్ అవుతున్నాయి…',
+'Confirm a request to approve the booking. Mark completed only after the service is delivered.':'బుకింగ్‌ను ఆమోదించడానికి అభ్యర్థనను నిర్ధారించండి. సేవ పూర్తయ్యాక మాత్రమే పూర్తయిందిగా గుర్తించండి.',
+'Refresh bookings':'బుకింగ్‌లను రిఫ్రెష్ చేయండి','No harvester booking requests yet.':'ఇంకా హార్వెస్టర్ బుకింగ్ అభ్యర్థనలు లేవు.',
+'Machine:':'యంత్రం:','Owner:':'యజమాని:','Field:':'పొలం:','Requested date:':'కోరిన తేదీ:','Status:':'స్థితి:','Submitted:':'సమర్పించిన సమయం:',
+'Approve / confirm':'ఆమోదించండి / నిర్ధారించండి','Reject / cancel':'తిరస్కరించండి / రద్దు చేయండి','Mark completed':'పూర్తయినట్లు గుర్తించండి',
+'Purchased Crops & Farmer Payments':'కొనుగోలు చేసిన పంటలు & రైతు చెల్లింపులు','Inventory & Customer Resale':'నిల్వ & వినియోగదారుల పునర్విక్రయం',
+'Approval / rejection history':'ఆమోదం / తిరస్కరణ చరిత్ర','Shared crop listing review':'పంట ప్రకటనల పరిశీలన',
+'Admin access required.':'అడ్మిన్ అనుమతి అవసరం.','Sign in with the administrator account.':'అడ్మిన్ ఖాతాతో లాగిన్ అవ్వండి.',
+'Farmer payment marked as paid.':'రైతు చెల్లింపు పూర్తయినట్లు నమోదు చేయబడింది.',
+'Only submit after the farmer has actually received payment.':'రైతుకు నిజంగా చెల్లింపు అందిన తర్వాత మాత్రమే సమర్పించండి.',
+'Customer resale requests':'వినియోగదారుల పునర్విక్రయ అభ్యర్థనలు','Available to customers':'వినియోగదారులకు అందుబాటులో ఉంది','Not for sale':'అమ్మకానికి లేదు',
+'Request harvester booking':'హార్వెస్టర్ బుకింగ్ కోరండి','Send booking request':'బుకింగ్ అభ్యర్థన పంపండి','Submit for admin approval':'అడ్మిన్ ఆమోదానికి సమర్పించండి',
+'Submit crop to Rythu Seva':'రైతు సేవకు పంట సమర్పించండి','Submit procurement request':'కొనుగోలు అభ్యర్థన సమర్పించండి',
+'Purchase rate:':'కొనుగోలు ధర:','Total payable:':'చెల్లించాల్సిన మొత్తం:','Payment status:':'చెల్లింపు స్థితి:','Payment reference:':'చెల్లింపు సూచన సంఖ్య:'
 };
 const originalText=new WeakMap();
 function translateTextNode(node){
