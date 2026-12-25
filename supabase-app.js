@@ -378,10 +378,35 @@
     await loadAdminProcurementRequests();
   }
 
+
+  // Admin decision history: retain visibility of approved, rejected and completed records.
+  async function loadAdminDecisionHistory(){
+    const adminPage=$('admin'); if(!adminPage)return;
+    let panel=$('rsAdminDecisionHistory');
+    if(!panel){panel=document.createElement('div');panel.id='rsAdminDecisionHistory';panel.className='panel';const proc=$('rsAdminProcurementReview');if(proc)proc.insertAdjacentElement('afterend',panel);else adminPage.appendChild(panel);}
+    if(!currentUser){panel.innerHTML='<h3>Approval / rejection history</h3><p class="muted">Sign in as admin to view decisions.</p>';return;}
+    const profile=await sb.from('profiles').select('role').eq('id',currentUser.id).maybeSingle();
+    if(profile.error||profile.data?.role!=='admin'){panel.innerHTML='<h3>Approval / rejection history</h3><p class="muted">Admin access required.</p>';return;}
+    panel.innerHTML='<h3>Approval / rejection history</h3><p class="muted">Loading decisions…</p>';
+    const [crops,machines,procurement]=await Promise.all([
+      sb.from('crop_listings').select('id,crop,quantity,unit,village,mandal,status,created_at,updated_at').in('status',['approved','rejected']).order('updated_at',{ascending:false}).limit(50),
+      sb.from('harvester_machines').select('id,machine_name,owner_name,village,mandal,status,created_at').in('status',['active','rejected']).order('created_at',{ascending:false}).limit(50),
+      sb.from('procurement_requests').select('id,crop,quantity,unit,village,mandal,status,created_at,updated_at,final_weight,final_rate,payment_status').in('status',['approved','rejected','purchased']).order('updated_at',{ascending:false}).limit(50)
+    ]);
+    const failed=[crops,machines,procurement].find(x=>x.error);
+    if(failed){panel.innerHTML='<h3>Approval / rejection history</h3><p class="muted">Could not load decision history: '+escapeHtml(failed.error.message)+'</p><button class="btn outline" id="rsRefreshDecisionHistory">Retry</button>';$('rsRefreshDecisionHistory').onclick=loadAdminDecisionHistory;return;}
+    const section=(title,rows,describe)=>'<h4>'+title+'</h4>'+(rows.length?'<div class="tablewrap"><table><thead><tr><th>Record</th><th>Details</th><th>Status</th><th>Submitted</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHtml(describe.name(x))+'</td><td>'+escapeHtml(describe.details(x))+'</td><td><b>'+escapeHtml(x.status==='active'?'approved':x.status)+'</b></td><td>'+escapeHtml(x.created_at?new Date(x.created_at).toLocaleString('en-IN'):'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No decision records yet.</p>');
+    panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3>Approval / rejection history</h3><p class="muted">Recent admin decisions across crop listings, harvester registrations and procurement requests.</p></div><button class="btn outline" id="rsRefreshDecisionHistory">Refresh history</button></div>'+
+      section('Crop listings',crops.data||[],{name:x=>x.crop,details:x=>x.quantity+' '+x.unit+' · '+x.village+', '+x.mandal})+
+      section('Harvester registrations',machines.data||[],{name:x=>x.machine_name,details:x=>x.owner_name+' · '+x.village+', '+x.mandal})+
+      section('Crop procurement',procurement.data||[],{name:x=>x.crop,details:x=>x.quantity+' '+x.unit+' · '+x.village+', '+x.mandal+(x.status==='purchased'?' · Purchased '+(x.final_weight??'')+' '+x.unit+' @ ₹'+(x.final_rate??''):'')});
+    $('rsRefreshDecisionHistory').onclick=loadAdminDecisionHistory;
+  }
+
   const adminShowPage=window.showPage;
   window.showPage=function(id){
     adminShowPage(id);
-    if(id==='admin'){loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();}
+    if(id==='admin'){loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();loadAdminDecisionHistory();}
   };
 
   const oldRenderAll=window.renderAll;
