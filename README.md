@@ -10,7 +10,7 @@
 - Mandi price dashboard for paddy, Bengal gram, jowar and maize, using a periodically refreshed cached report.
 - Market and crop filters, minimum/modal/maximum prices, variety, grade, market and arrival date.
 - Farmer-to-buyer crop listings, admin approval, buyer offers and farmer accept/reject actions.
-- Harvester owner registration, admin approval and booking requests.
+- Harvester owner registration and approval, customer booking requests, and an admin panel to confirm, complete or cancel bookings.
 - Separate Rythu Seva procurement: farmer request, admin approval, physical inspection, purchase confirmation and inventory batch creation.
 - Farmer payment status tracking. The website records payment status and a receipt/reference; it does not transfer money.
 - Rythu Seva inventory pricing/publication and customer resale requests with stock reservation and cancellation return.
@@ -22,7 +22,7 @@
 
 The website is connected to the Supabase project through `supabase-client.js` and `supabase-app.js`. Browser code uses only the Supabase publishable key; database permissions are enforced with RLS and admin-only database functions.
 
-The following workflows have been exercised during setup: account registration, crop listing submission and approval, buyer offer submission and farmer acceptance, harvester registration and approval, booking submission and approval, procurement approval/rejection, inspection, purchase confirmation and inventory creation. The purchased crop payment status was visible as Pending. Customer resale and completed payment still require end-to-end testing.
+The following workflows have been exercised during setup: account registration, crop listing submission and approval, buyer offer submission and farmer acceptance, harvester registration and approval, booking submission, procurement approval/rejection, inspection, purchase confirmation and inventory creation. The latest source now includes an admin harvester-booking review panel; its status updates require the pending security-hardening migration. The purchased crop payment status was visible as Pending. Customer resale, admin booking decisions in the new panel and completed payment still require end-to-end testing.
 
 ## Live mandi data
 
