@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-25T03:56:59.376486+00:00",
+  "generated_at_utc": "2026-12-25T07:11:05.360416+00:00",
   "source": "AGMARKNET via data.gov.in, accessed through India API",
   "source_url": "https://api.dharun.dev/docs/mandi",
   "district": "Nandyal",
@@ -13,17 +13,17 @@
       "min_price": 2500,
       "modal_price": 2700,
       "max_price": 2800,
-      "arrival_date": "2026-12-24"
+      "arrival_date": "2026-12-25"
     },
     {
       "commodity": "Paddy(Common)",
       "variety": "Sona Masuri (OLD)",
       "grade": "FAQ",
       "market": "Atmakur (Nandyal District) APMC",
-      "min_price": 2360,
-      "modal_price": 2390,
-      "max_price": 2420,
-      "arrival_date": "2026-12-24"
+      "min_price": 2380,
+      "modal_price": 2410,
+      "max_price": 2440,
+      "arrival_date": "2026-12-25"
     },
     {
       "commodity": "Jowar(Sorghum)",
@@ -33,7 +33,7 @@
       "min_price": 3500,
       "modal_price": 3700,
       "max_price": 4000,
-      "arrival_date": "2026-12-24"
+      "arrival_date": "2026-12-25"
     },
     {
       "commodity": "Maize",
@@ -43,7 +43,7 @@
       "min_price": 2200,
       "modal_price": 2300,
       "max_price": 2400,
-      "arrival_date": "2026-12-24"
+      "arrival_date": "2026-12-25"
     },
     {
       "commodity": "Paddy(Common)",
@@ -51,9 +51,9 @@
       "grade": "FAQ",
       "market": "Banaganapalli APMC",
       "min_price": 2300,
-      "modal_price": 2400,
+      "modal_price": 2500,
       "max_price": 2600,
-      "arrival_date": "2026-12-24"
+      "arrival_date": "2026-12-25"
     },
     {
       "commodity": "Jowar(Sorghum)",
@@ -63,47 +63,7 @@
       "min_price": 3500,
       "modal_price": 3700,
       "max_price": 3900,
-      "arrival_date": "2026-12-24"
-    },
-    {
-      "commodity": "Bengal Gram(Gram)(Whole)",
-      "variety": "Gulabi",
-      "grade": "FAQ",
-      "market": "Nandikotkur APMC",
-      "min_price": 5500,
-      "modal_price": 5700,
-      "max_price": 5875,
-      "arrival_date": "2026-12-24"
-    },
-    {
-      "commodity": "Maize",
-      "variety": "Hybrid",
-      "grade": "FAQ",
-      "market": "Nandikotkur APMC",
-      "min_price": 2200,
-      "modal_price": 2300,
-      "max_price": 2410,
-      "arrival_date": "2026-12-24"
-    },
-    {
-      "commodity": "Paddy(Common)",
-      "variety": "Paddy",
-      "grade": "Local",
-      "market": "Nandyal APMC",
-      "min_price": 2450,
-      "modal_price": 2450,
-      "max_price": 2450,
-      "arrival_date": "2026-12-24"
-    },
-    {
-      "commodity": "Maize",
-      "variety": "Hybrid/Local",
-      "grade": "FAQ",
-      "market": "Panyam APMC",
-      "min_price": 2500,
-      "modal_price": 2500,
-      "max_price": 2500,
-      "arrival_date": "2026-12-24"
+      "arrival_date": "2026-12-25"
     }
   ]
 }
