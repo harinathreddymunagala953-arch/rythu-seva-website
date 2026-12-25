@@ -12,7 +12,7 @@
 - Farmer-to-buyer crop listings, admin approval, buyer offers and farmer accept/reject actions.
 - Harvester owner registration and approval, customer booking requests, and an admin panel to confirm, complete or cancel bookings.
 - Separate Rythu Seva procurement: farmer request, admin approval, physical inspection, purchase confirmation and inventory batch creation.
-- Farmer payment status tracking. The website records payment status and a receipt/reference; it does not transfer money.
+- UPI QR payment collection for accepted crop offers and confirmed harvester bookings, with customer UTR submission and admin verification before marking paid. Payments go to the Rythu Seva UPI ID; the operator must settle the farmer/harvester share. Procurement farmer payouts remain separately tracked by admin.
 - Rythu Seva inventory pricing/publication and customer resale requests with stock reservation and cancellation return.
 - Admin review panels and decision history.
 - Public-pilot database guardrails for approved-listing offers, active-machine bookings and valid resale order transitions.
@@ -24,7 +24,7 @@
 
 The website is connected to the Supabase project through `supabase-client.js` and `supabase-app.js`. Browser code uses only the Supabase publishable key; database permissions are enforced with RLS and admin-only database functions.
 
-The following workflows have been exercised during setup: account registration, crop listing submission and approval, buyer offer submission and farmer acceptance, harvester registration and approval, booking submission, procurement approval/rejection, inspection, purchase confirmation and inventory creation. The latest source now includes an admin harvester-booking review panel; its status updates require the pending security-hardening migration. The purchased crop payment status was visible as Pending. The admin harvester-booking panel was tested for confirmation and customer-side status visibility. Full customer resale lifecycle (request, confirm, fulfil, cancel/stock restoration), payment receipt recording, and negative authorization tests still require a final controlled test.
+The following workflows have been exercised during setup: account registration, crop listing submission and approval, buyer offer submission and farmer acceptance, harvester registration and approval, booking submission, procurement approval/rejection, inspection, purchase confirmation and inventory creation. The latest source now includes an admin harvester-booking review panel; its status updates require the pending security-hardening migration. The purchased crop payment status was visible as Pending. The admin harvester-booking panel was tested for confirmation and customer-side status visibility. Full customer resale lifecycle (request, confirm, fulfil, cancel/stock restoration), the new UPI QR payment and admin verification workflow, and negative authorization tests still require a final controlled test.
 
 ## Live mandi data
 
@@ -39,10 +39,10 @@ The following workflows have been exercised during setup: account registration, 
 ## Important limitations before a public launch
 
 - Phone OTP is not configured; account sign-in currently uses email and password.
-- No online UPI/card payment is processed. An admin may mark farmer payment as paid only after an actual cash/UPI/bank payment and a reference/receipt is recorded.
+- UPI QR is provided for accepted crop offers and confirmed harvester bookings, but there is no payment-gateway integration or automatic bank confirmation. Admin must verify the actual credit before marking paid. Funds are collected centrally by Rythu Seva and the operator is responsible for paying the farmer/harvester. Procurement farmer payouts are still recorded separately.
 - Notifications, verified customer contact exchange, dispute handling, document/image uploads and full operational support are not complete.
 - Marketplace reference rates are illustrative, not live mandi prices or guaranteed purchase offers.
-- The current GitHub Pages + Supabase setup is a pilot foundation, not a claim of production readiness. Before public launch, apply migration `202612260005_public_pilot_guardrails.sql`, complete negative authorization and resale stock tests, mobile/browser testing, publish operator contact details, configure backups/monitoring, review retention and abuse controls, and obtain local business/legal review. The legal page is a plain-language starting point, not legal advice. Review Supabase quotas and costs as usage grows.
+- The current GitHub Pages + Supabase setup is a pilot foundation, not a claim of production readiness. Before public launch, apply migrations `202612260005_public_pilot_guardrails.sql` and `202612260006_upi_qr_payments.sql`, complete negative authorization and resale stock tests, mobile/browser testing, publish operator contact details, configure backups/monitoring, review retention and abuse controls, and obtain local business/legal review. The legal page is a plain-language starting point, not legal advice. Review Supabase quotas and costs as usage grows.
 
 Never put a Supabase service-role/secret key, database password, access token or recovery code in browser code or GitHub. The publishable key is designed for browser use only when RLS is correctly configured.
 
