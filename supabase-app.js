@@ -306,10 +306,48 @@
     await loadAdminCropListings();
     await loadRemoteListings();
   }
+  // Supabase-backed admin review for harvester registrations.
+  async function loadAdminHarvesterMachines(){
+    const adminPage=$('admin');
+    if(!adminPage)return;
+    let panel=$('rsAdminHarvesterReview');
+    if(!panel){
+      panel=document.createElement('div');
+      panel.id='rsAdminHarvesterReview';
+      panel.className='panel';
+      const cropPanel=$('rsAdminCropReview');
+      if(cropPanel) cropPanel.insertAdjacentElement('afterend',panel);
+      else {
+        const heading=adminPage.querySelector('.sectionhead');
+        if(heading) heading.insertAdjacentElement('afterend',panel);
+        else adminPage.prepend(panel);
+      }
+    }
+    panel.innerHTML='<h3>Harvester registration review</h3><p class="muted">Approve verified machine owners before their machines appear in the public harvester directory.</p><p class="muted">Loading pending registrations…</p>';
+    const {data,error}=await sb.from('harvester_machines').select('id,owner_name,machine_name,crops,village,mandal,rate_per_acre,contact_phone,created_at').eq('status','pending').order('created_at',{ascending:false});
+    if(error){panel.innerHTML='<h3>Harvester registration review</h3><p class="muted">Could not load registrations: '+escapeHtml(error.message)+'</p>';return;}
+    const rows=data||[];
+    panel.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h3>Harvester registration review</h3><p class="muted">Approve verified machine owners before their machines appear in the public directory.</p></div><button class="btn outline" id="rsRefreshHarvesters">Refresh</button></div>'+
+      (rows.length?rows.map(x=>'<div class="card" style="margin:12px 0"><span class="tag">Pending review</span><h3>🚜 '+escapeHtml(x.machine_name)+'</h3><p><b>'+escapeHtml(x.owner_name)+'</b><br>'+escapeHtml((x.crops||[]).join(', '))+'<br>'+escapeHtml(x.village)+', '+escapeHtml(x.mandal)+'<br>₹'+Number(x.rate_per_acre||0).toLocaleString('en-IN')+'/acre'+(x.contact_phone?'<br>Phone: '+escapeHtml(x.contact_phone):'')+'<br><span class="muted">Submitted '+escapeHtml(new Date(x.created_at).toLocaleString('en-IN'))+'</span></p><div class="actions"><button class="btn" data-rs-machine-approve="'+x.id+'">Approve machine</button><button class="btn danger" data-rs-machine-reject="'+x.id+'">Reject</button></div></div>').join(''):'<div class="empty">There are no pending harvester registrations.</div>');
+    $('rsRefreshHarvesters').onclick=loadAdminHarvesterMachines;
+    panel.querySelectorAll('[data-rs-machine-approve]').forEach(b=>b.onclick=()=>updateHarvesterStatus(b.dataset.rsMachineApprove,'active'));
+    panel.querySelectorAll('[data-rs-machine-reject]').forEach(b=>b.onclick=()=>updateHarvesterStatus(b.dataset.rsMachineReject,'rejected'));
+  }
+  async function updateHarvesterStatus(id,status){
+    if(!currentUser){notify('Sign in as admin first.');return;}
+    const action=status==='active'?'approve this harvester registration':'reject this harvester registration';
+    if(!confirm('Are you sure you want to '+action+'?'))return;
+    const {data,error}=await sb.from('harvester_machines').update({status}).eq('id',id).eq('status','pending').select('id,status').maybeSingle();
+    if(error){notify('Could not update harvester: '+error.message);return;}
+    if(!data){notify('No registration was updated. Check admin permissions and refresh.');return;}
+    notify(status==='active'?'Harvester approved and published.':'Harvester registration rejected.');
+    await loadAdminHarvesterMachines();
+    await loadMachines();
+  }
   const adminShowPage=window.showPage;
   window.showPage=function(id){
     adminShowPage(id);
-    if(id==='admin')loadAdminCropListings();
+    if(id==='admin'){loadAdminCropListings();loadAdminHarvesterMachines();}
   };
 
   const oldRenderAll=window.renderAll;
