@@ -254,6 +254,47 @@
     host.innerHTML=html;
     host.querySelectorAll('[data-rs-offer-accept]').forEach(b=>b.onclick=()=>respondToBuyerOffer(b.dataset.rsOfferAccept,'accepted'));
     host.querySelectorAll('[data-rs-offer-reject]').forEach(b=>b.onclick=()=>respondToBuyerOffer(b.dataset.rsOfferReject,'rejected'));
+    await renderCustomerPaymentOptions(host);
+  }
+  async function renderCustomerPaymentOptions(host){
+    const [offersResult,bookingsResult,paymentsResult]=await Promise.all([
+      sb.from('buyer_offers').select('id,offer_price,quantity,status,created_at').eq('buyer_id',currentUser.id).eq('status','accepted').order('created_at',{ascending:false}),
+      sb.from('harvester_bookings').select('id,machine_id,crop,acres,status,created_at').eq('farmer_id',currentUser.id).eq('status','confirmed').order('created_at',{ascending:false}),
+      sb.from('payment_records').select('id,payment_type,reference_id,amount,utr,status').eq('payer_id',currentUser.id)
+    ]);
+    const errors=[offersResult.error,bookingsResult.error,paymentsResult.error].filter(Boolean);
+    if(errors.length){host.insertAdjacentHTML('beforeend','<div class="panel"><h3>UPI payments</h3><p class="muted">Payment options could not load: '+escapeHtml(errors[0].message)+'</p></div>');return;}
+    const paymentMap=new Map((paymentsResult.data||[]).map(p=>[p.payment_type+':'+p.reference_id,p]));
+    const offers=offersResult.data||[], bookings=bookingsResult.data||[];
+    const machineIds=[...new Set(bookings.map(b=>b.machine_id))];
+    let machines=[];
+    if(machineIds.length){const m=await sb.from('harvester_machines').select('id,machine_name,rate_per_acre').in('id',machineIds);if(m.error){host.insertAdjacentHTML('beforeend','<div class="panel"><h3>UPI payments</h3><p class="muted">Could not load booking rates.</p></div>');return;}machines=m.data||[];}
+    const machineMap=new Map(machines.map(m=>[m.id,m]));
+    let cards='';
+    for(const o of offers){
+      const amount=Number(o.offer_price)*Number(o.quantity),p=paymentMap.get('crop_purchase:'+o.id);
+      cards+='<div class="card"><b>Crop offer payment</b><p>₹'+amount.toLocaleString('en-IN')+' · '+o.quantity+' units<br>Status: <b>'+escapeHtml(p?.status||'not paid yet')+'</b>'+(p?.utr?'<br>UTR: '+escapeHtml(p.utr):'')+'</p>'+(p?.status==='paid'?'': '<button class="btn" data-rs-pay-type="crop_purchase" data-rs-pay-id="'+o.id+'" data-rs-pay-amount="'+amount+'" data-rs-pay-title="Crop offer">Pay by UPI QR / submit UTR</button>')+'</div>';
+    }
+    for(const b of bookings){
+      const m=machineMap.get(b.machine_id)||{},amount=Number(m.rate_per_acre||0)*Number(b.acres),p=paymentMap.get('harvester_booking:'+b.id);
+      if(!(amount>0))continue;
+      cards+='<div class="card"><b>Harvester booking payment</b><p>'+escapeHtml(m.machine_name||'Harvester')+' · '+b.acres+' acres<br>₹'+amount.toLocaleString('en-IN')+'<br>Status: <b>'+escapeHtml(p?.status||'not paid yet')+'</b>'+(p?.utr?'<br>UTR: '+escapeHtml(p.utr):'')+'</p>'+(p?.status==='paid'?'': '<button class="btn" data-rs-pay-type="harvester_booking" data-rs-pay-id="'+b.id+'" data-rs-pay-amount="'+amount+'" data-rs-pay-title="Harvester booking">Pay by UPI QR / submit UTR</button>')+'</div>';
+    }
+    host.insertAdjacentHTML('beforeend','<div class="panel"><h3>UPI payments</h3><p class="muted">Payments go to Rythu Seva UPI ID 9640621373@ybl. After paying, submit the UTR. Payment is not complete until the admin verifies the bank/UPI credit.</p>'+(cards||'<p class="muted">No accepted crop offers or confirmed harvester bookings are currently payable.</p>')+'</div>');
+    host.querySelectorAll('[data-rs-pay-type]').forEach(b=>b.onclick=()=>openUpiPayment(b.dataset.rsPayType,b.dataset.rsPayId,Number(b.dataset.rsPayAmount),b.dataset.rsPayTitle));
+  }
+  function openUpiPayment(type,referenceId,amount,title){
+    const txn='RS-'+referenceId.slice(0,8);
+    const upi='upi://pay?pa=9640621373%40ybl&pn=Rythu%20Seva&am='+encodeURIComponent(amount.toFixed(2))+'&cu=INR&tn='+encodeURIComponent(txn);
+    const qr='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data='+encodeURIComponent(upi);
+    modalForm('Rythu Seva UPI payment', '<p><b>'+escapeHtml(title)+'</b><br>Amount: <b>₹'+amount.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+'</b></p><p>UPI ID: <b>9640621373@ybl</b></p><div style="text-align:center"><img src="'+qr+'" alt="UPI payment QR code" width="240" height="240" style="max-width:100%;background:#fff;padding:8px;border:1px solid #ddd;border-radius:8px"><p><a href="'+escapeHtml(upi)+'">Open UPI app</a></p></div><p class="muted">Scan and pay the exact amount. Then enter the UTR from your payment app. Do not submit a UPI PIN or OTP.</p><div class="field"><label>UPI transaction reference / UTR</label><input name="utr" minlength="6" required></div><button class="btn" style="width:100%">Submit payment reference</button>',async e=>{
+      e.preventDefault();const utr=new FormData(e.currentTarget).get('utr');
+      const btn=e.currentTarget.querySelector('button');btn.disabled=true;
+      const {error}=await sb.rpc('submit_upi_payment',{p_payment_type:type,p_reference_id:referenceId,p_utr:String(utr||'').trim()});
+      btn.disabled=false;
+      if(error){notify('Payment reference could not be submitted: '+error.message);return;}
+      $('modal').classList.remove('open');notify('UTR submitted. Payment remains pending until admin verification.');await loadMyActivity();
+    });
   }
   async function respondToBuyerOffer(id,status){
     const label=status==='accepted'?'accept':'reject';
@@ -502,10 +543,25 @@
     panel.querySelectorAll('[data-rs-booking]').forEach(button=>button.onclick=async()=>{const status=button.dataset.rsBookingStatus;const prompt=status==='confirmed'?'Confirm this harvester booking?':status==='completed'?'Confirm the machinery service has been completed?':'Cancel this booking request?';if(!confirm(prompt))return;button.disabled=true;const {data,error}=await sb.from('harvester_bookings').update({status}).eq('id',button.dataset.rsBooking).in('status',status==='confirmed'?['requested']:status==='completed'?['confirmed']:['requested','confirmed']).select('id,status').maybeSingle();if(error){notify('Booking status could not be updated: '+error.message);button.disabled=false;return;}if(!data){notify('No booking was updated. Refresh and check its current status.');return;}notify('Booking status updated to '+status+'.');await loadAdminHarvesterBookings();});
   }
 
+  async function loadAdminPayments(){
+    const page=$('admin');if(!page)return;
+    let panel=$('rsAdminPayments');
+    if(!panel){panel=document.createElement('div');panel.id='rsAdminPayments';panel.className='panel';const heading=page.querySelector('.sectionhead');if(heading)heading.insertAdjacentElement('afterend',panel);else page.prepend(panel);}
+    if(!currentUser){panel.innerHTML='<h3>UPI payment verification</h3><p class="muted">Sign in with the administrator account.</p>';return;}
+    const profile=await sb.from('profiles').select('role').eq('id',currentUser.id).maybeSingle();
+    if(profile.error||profile.data?.role!=='admin'){panel.innerHTML='<h3>UPI payment verification</h3><p class="muted">Admin access required.</p>';return;}
+    panel.innerHTML='<h3>UPI payment verification</h3><p class="muted">Verify each credit in your bank/UPI app before marking it paid. UTR submission alone is not proof of payment.</p><p>Receiver: <b>9640621373@ybl</b></p><p>Loading payment records…</p>';
+    const r=await sb.from('payment_records').select('*').order('created_at',{ascending:false}).limit(100);
+    if(r.error){panel.innerHTML+='<p class="notice">Could not load payments: '+escapeHtml(r.error.message)+'</p>';return;}
+    panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3>UPI payment verification</h3><p class="muted">Verify the actual bank/UPI credit before confirming.</p><b>Receiver: 9640621373@ybl</b></div><button class="btn outline" id="rsRefreshPayments">Refresh</button></div>'+
+      ((r.data||[]).length?(r.data||[]).map(p=>'<div class="card" style="margin:10px 0"><b>'+escapeHtml(p.payment_type==='crop_purchase'?'Crop purchase':'Harvester booking')+'</b><p>Amount: <b>₹'+Number(p.amount).toLocaleString('en-IN',{minimumFractionDigits:2})+'</b><br>Payer: '+escapeHtml(p.payer_id)+'<br>Reference: '+escapeHtml(p.reference_id)+'<br>UTR: <b>'+escapeHtml(p.utr)+'</b><br>Status: <b>'+escapeHtml(p.status)+'</b><br>Submitted: '+escapeHtml(new Date(p.created_at).toLocaleString('en-IN'))+'</p>'+(p.status==='pending_verification'?'<div class="actions"><button class="btn" data-rs-payment-review="'+p.id+'" data-rs-payment-status="paid">Verify & mark paid</button><button class="btn danger" data-rs-payment-review="'+p.id+'" data-rs-payment-status="rejected">Reject reference</button></div>':'')+'</div>').join(''):'<p class="muted">No UPI payment references submitted yet.</p>'));
+    $('rsRefreshPayments').onclick=loadAdminPayments;
+    panel.querySelectorAll('[data-rs-payment-review]').forEach(b=>b.onclick=async()=>{const status=b.dataset.rsPaymentStatus;if(status==='paid'&&!confirm('Have you verified this exact credit in your bank/UPI account? Mark it paid?'))return;if(status==='rejected'&&!confirm('Reject this payment reference?'))return;b.disabled=true;const {error}=await sb.rpc('admin_review_upi_payment',{p_payment_id:b.dataset.rsPaymentReview,p_status:status});if(error){notify('Payment review failed: '+error.message);b.disabled=false;return;}notify('Payment marked '+status+'.');await loadAdminPayments();});
+  }
   const adminShowPage=window.showPage;
   window.showPage=function(id){
     adminShowPage(id);
-    if(id==='admin'){loadAdminHarvesterBookings();loadAdminPurchasedCrops();loadAdminInventoryAndResale();loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();loadAdminDecisionHistory();}
+    if(id==='admin'){loadAdminHarvesterBookings();loadAdminPurchasedCrops();loadAdminInventoryAndResale();loadAdminCropListings();loadAdminHarvesterMachines();loadAdminProcurementRequests();loadAdminDecisionHistory();loadAdminPayments();}
   };
 
   const oldRenderAll=window.renderAll;
