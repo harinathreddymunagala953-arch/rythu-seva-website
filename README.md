@@ -1,25 +1,42 @@
-# Rythu Seva – free local demo (v0.2)
+# Rythu Seva – farmer services and mandi dashboard
 
-## Included
-- English/Telugu language toggle (core interface; some dynamic labels remain English)
-- Harvester directory, machine registration and booking-request capture
-- Direct farmer-to-buyer crop listings and buyer offer capture
-- Rythu Seva procurement requests, inspection status, purchase confirmation and inventory batches
-- Business resale from confirmed inventory, with stock deduction
-- Admin demo dashboard, reference-rate editing, JSON export and reset
-- Responsive layout for desktop and mobile
+**Service area:** Srivella and Allagadda, Nandyal district, Andhra Pradesh  
+**Languages:** English and Telugu (translation coverage is still being completed)
+
+## Current website modules
+
+- Live mandi price dashboard for paddy, Bengal gram, jowar and maize, using the latest available cached report.
+- Market and crop filters, minimum/modal/maximum price, variety, grade, market and arrival date.
+- Harvester directory, machine registration and booking requests.
+- Direct farmer-to-buyer crop listings and buyer offers.
+- Separate Rythu Seva procurement request, inspection/purchase status, inventory and resale demo.
+- Admin demo page, reference-rate editor, JSON export and reset.
+- Responsive layout for desktop and mobile.
+- The Find Farm Workers section is intentionally excluded.
+
+## Live mandi data refresh
+
+- Collector: `scripts/refresh_mandi.py`
+- Schedule: GitHub Actions every three hours; can also be manually triggered.
+- Cached output: `data/mandi.json`
+- Website reads the cached JSON file, avoiding browser-side API/CORS dependency.
+- The collector currently uses an AGMARKNET-derived third-party API endpoint. It is not a direct official government API integration.
+- Only returned records are shown. Missing crop reports are not replaced with made-up prices.
+- Feed availability and coverage can vary by crop and market. For example, Bengal gram may have no matching report in a particular refresh.
 
 ## Run locally
-Open `index.html` in a modern browser. No installation is required.
 
-## Important limitations
-This is a browser-only prototype. Data is saved in localStorage on the current browser/device. It does not provide shared multi-user data, real login/OTP, server-side database, real notifications, live market prices, image upload, verified UPI/cash payments, or secure role-based access. Do not enter real personal, bank, or payment details. Demo reference prices and sample records are not live or official prices.
+Open `index.html` in a modern browser. No installation is required. For the mandi JSON fetch to work locally, serve the folder through a local static HTTP server (rather than opening the file with a `file://` URL).
 
-## Free GitHub Pages publishing
-1. Create a public GitHub repository.
-2. Upload `index.html` and `README.md` to the repository root.
-3. Open Settings → Pages.
-4. Select Deploy from a branch, branch `main`, folder `/ (root)`, then Save.
-5. GitHub will show the public website URL after deployment.
+## Important prototype limitations
 
-A production multi-user system needs a backend API, hosted database, authentication, file storage, access controls, backups and payment-provider integration. These may introduce costs; keep them disabled until you decide to proceed.
+Harvester bookings, farmer listings, buyer offers, procurement, inventory and resale are browser-only demo records stored in localStorage on the current device. They are **not shared between farmers or devices**. The admin screen has no real authentication or role-based security. There is no real OTP, backend database, server-side booking workflow, notification delivery, verified UPI/cash payment, or production image upload.
+
+Do not enter real personal, bank or payment details. Marketplace reference rates are illustrative demo values and must not be treated as live mandi prices.
+
+A production multi-user service needs a backend API, hosted database, authentication, access controls, backups, privacy/security review and payment-provider integration if payments are enabled. Those may introduce costs; keep them disabled until approved.
+
+## Repository and deployment
+
+- Repository: https://github.com/harinathreddymunagala953-arch/rythu-seva-website
+- GitHub Pages URL: https://harinathreddymunagala953-arch.github.io/rythu-seva-website/
