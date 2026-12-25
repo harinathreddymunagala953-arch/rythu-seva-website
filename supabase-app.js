@@ -131,4 +131,91 @@
   loadRemoteListings();
   window.addEventListener('focus',loadRemoteListings);
   console.info('Rythu Seva shared crop marketplace integration loaded.');
+
+  async function requireUser(){if(currentUser)return true;authDialog('signin');return false;}
+  function modalForm(title,html,onSubmit){
+    const form=document.createElement('form');form.innerHTML=html;
+    $('modalTitle').textContent=title;$('entryForm').replaceWith(form);form.id='entryForm';
+    form.onsubmit=onSubmit;$('modal').classList.add('open');
+  }
+  async function loadMachines(){
+    const host=$('machineList');if(!host)return;
+    const {data,error}=await sb.from('harvester_machines').select('id,owner_name,machine_name,crops,village,mandal,rate_per_acre').eq('status','active').order('created_at',{ascending:false});
+    if(error){host.innerHTML='<div class="empty">Could not load machines: '+escapeHtml(error.message)+'</div>';return;}
+    host.innerHTML=(data||[]).map(m=>'<div class="card"><span class="tag">Approved machine</span><h3>🚜 '+escapeHtml(m.machine_name)+'</h3><p>'+escapeHtml(m.owner_name)+'<br>'+escapeHtml((m.crops||[]).join(', '))+'<br>'+escapeHtml(m.village)+', '+escapeHtml(m.mandal)+'<br><b>₹'+Number(m.rate_per_acre||0).toLocaleString('en-IN')+'/acre</b></p><button class="btn" data-book="'+m.id+'">Request booking</button></div>').join('')||'<div class="empty">No approved harvesters are listed yet.</div>';
+    host.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>bookingForm(b.dataset.book));
+  }
+  function machineForm(){
+    if(!requireUser())return;
+    modalForm('Register harvester',`
+      <div class="field"><label>Owner / business name</label><input name="owner_name" required></div>
+      <div class="field"><label>Machine type</label><input name="machine_name" required></div>
+      <div class="field"><label>Crops supported (comma separated)</label><input name="crops" placeholder="Paddy, Maize" required></div>
+      <div class="field"><label>Village</label><input name="village" required></div>
+      <div class="field"><label>Mandal</label><select name="mandal"><option>Srivella</option><option>Allagadda</option></select></div>
+      <div class="field"><label>Rate per acre (₹)</label><input name="rate_per_acre" type="number" min="1" step=".01" required></div>
+      <div class="field"><label>Contact phone (optional)</label><input name="contact_phone" type="tel"></div>
+      <button class="btn" style="width:100%">Submit for admin approval</button>`,async e=>{
+        e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+        const {error}=await sb.from('harvester_machines').insert({owner_id:currentUser.id,owner_name:v.owner_name,machine_name:v.machine_name,crops:v.crops.split(',').map(x=>x.trim()).filter(Boolean),village:v.village,mandal:v.mandal,rate_per_acre:Number(v.rate_per_acre),contact_phone:v.contact_phone||null,status:'pending'});
+        if(error)notify('Machine registration failed: '+error.message);else{$('modal').classList.remove('open');notify('Machine submitted for approval.');}
+      });
+  }
+  function bookingForm(machineId){
+    if(!requireUser())return;
+    modalForm('Request harvester booking',`
+      <div class="field"><label>Crop</label><select name="crop"><option>Paddy</option><option>Bengal gram</option><option>Jowar</option><option>Maize</option></select></div>
+      <div class="field"><label>Area (acres)</label><input name="acres" type="number" min=".1" step=".1" required></div>
+      <div class="field"><label>Village / field location</label><input name="village" required></div>
+      <div class="field"><label>Preferred date</label><input name="requested_date" type="date"></div>
+      <div class="field"><label>Notes</label><textarea name="notes"></textarea></div>
+      <button class="btn" style="width:100%">Send booking request</button>`,async e=>{
+        e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+        const {error}=await sb.from('harvester_bookings').insert({machine_id:machineId,farmer_id:currentUser.id,crop:v.crop,acres:Number(v.acres),village:v.village,requested_date:v.requested_date||null,notes:v.notes||null,status:'requested'});
+        if(error)notify('Booking failed: '+error.message);else{$('modal').classList.remove('open');notify('Booking request sent.');}
+      });
+  }
+  function procurementForm(){
+    if(!requireUser())return;
+    modalForm('Submit crop to Rythu Seva',`
+      <div class="field"><label>Crop</label><select name="crop"><option>Paddy</option><option>Bengal gram</option><option>Jowar</option><option>Maize</option></select></div>
+      <div class="formrow"><div class="field"><label>Quantity</label><input name="quantity" type="number" min=".1" step=".1" required></div><div class="field"><label>Unit</label><select name="unit"><option>Quintal</option><option>Kg</option><option>Tonne</option></select></div></div>
+      <div class="field"><label>Village</label><input name="village" required></div>
+      <div class="field"><label>Mandal</label><select name="mandal"><option>Srivella</option><option>Allagadda</option></select></div>
+      <div class="field"><label>Expected price per unit (₹), optional</label><input name="expected_price" type="number" min="1" step=".01"></div>
+      <div class="field"><label>Notes / harvest details</label><textarea name="notes"></textarea></div>
+      <button class="btn" style="width:100%">Submit procurement request</button>
+      <p class="muted">Submission is a request, not a confirmed purchase or payment.</p>`,async e=>{
+        e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+        const {error}=await sb.from('procurement_requests').insert({farmer_id:currentUser.id,crop:v.crop,quantity:Number(v.quantity),unit:v.unit,village:v.village,mandal:v.mandal,expected_price:v.expected_price?Number(v.expected_price):null,notes:v.notes||null,status:'submitted'});
+        if(error)notify('Procurement request failed: '+error.message);else{$('modal').classList.remove('open');notify('Procurement request submitted.');}
+      });
+  }
+  async function loadMyActivity(){
+    const host=$('activityList');if(!host)return;
+    if(!currentUser){host.innerHTML='<div class="empty">Sign in to view your shared bookings, offers and crop requests.</div>';return;}
+    const specs=[['crop_listings','farmer_id','My crop listings'],['buyer_offers','buyer_id','My buyer offers'],['harvester_machines','owner_id','My harvester registrations'],['harvester_bookings','farmer_id','My harvester bookings'],['procurement_requests','farmer_id','My procurement requests'],['resale_orders','customer_id','My resale requests']];
+    let html='';
+    for(const [table,key,label] of specs){
+      const {data,error}=await sb.from(table).select('*').eq(key,currentUser.id).order('created_at',{ascending:false}).limit(30);
+      if(error){html+='<div class="panel"><b>'+label+'</b><p class="muted">Could not load: '+escapeHtml(error.message)+'</p></div>';continue;}
+      html+='<div class="panel"><h3>'+label+'</h3>'+(data?.length?'<div class="tablewrap"><table><thead><tr>'+Object.keys(data[0]).filter(k=>['crop','quantity','unit','status','village','mandal','offer_price','rate_per_acre','acres','created_at'].includes(k)).map(k=>'<th>'+escapeHtml(k)+'</th>').join('')+'</tr></thead><tbody>'+data.map(row=>'<tr>'+Object.keys(row).filter(k=>['crop','quantity','unit','status','village','mandal','offer_price','rate_per_acre','acres','created_at'].includes(k)).map(k=>'<td>'+escapeHtml(row[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="muted">No records yet.</p>')+'</div>';
+    }
+    host.innerHTML=html;
+  }
+  const oldOpenForm=window.openForm;
+  window.openForm=function(type){if(type==='machine')return machineForm();if(type==='procurement')return procurementForm();if(type==='listing')return openSharedListingForm();return oldOpenForm(type);};
+  const oldShowPage2=window.showPage;
+  window.showPage=function(id){oldShowPage2(id);if(id==='market')loadRemoteListings();if(id==='harvesters')loadMachines();if(id==='orders')loadMyActivity();if(id==='procurement')loadMyActivityForProcurement();};
+  async function loadMyActivityForProcurement(){
+    const host=$('procurementList');if(!host)return;
+    if(!currentUser){host.innerHTML='<div class="empty">Sign in to submit and view procurement requests.</div>';return;}
+    const {data,error}=await sb.from('procurement_requests').select('crop,quantity,unit,village,mandal,status,created_at').eq('farmer_id',currentUser.id).order('created_at',{ascending:false});
+    host.innerHTML=error?'<div class="empty">'+escapeHtml(error.message)+'</div>':(data||[]).map(x=>'<div class="card"><b>'+escapeHtml(x.crop)+'</b> · '+escapeHtml(x.quantity)+' '+escapeHtml(x.unit)+'<p>'+escapeHtml(x.village)+', '+escapeHtml(x.mandal)+' · Status: '+escapeHtml(x.status)+'</p></div>').join('')||'<div class="empty">No procurement requests yet.</div>';
+    $('inventoryList').innerHTML='<div class="notice">Inventory is managed by Rythu Seva staff and is not available for public sale in this customer view yet.</div>';
+    $('resaleList').innerHTML='<div class="notice">Resale ordering will be enabled after staff inventory and order-fulfilment controls are implemented.</div>';
+  }
+  const oldRenderAll=window.renderAll;
+  if($('machineList'))loadMachines();
+
 })();
