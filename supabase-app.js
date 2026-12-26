@@ -113,29 +113,39 @@
     const {error}=await sb.from('buyer_offers').insert({listing_id:listingId,buyer_id:currentUser.id,offer_price,quantity,message});
     if(error)notify('Offer could not be submitted: '+error.message); else notify('Offer submitted to the shared database.');
   }
+  function showSubmissionReceipt(title, id, detail) {
+    const shortId=String(id||'').slice(0,8).toUpperCase();
+    $('modalTitle').textContent='Submission received';
+    const receipt=document.createElement('div');
+    receipt.id='entryForm';
+    receipt.innerHTML='<div class="notice success"><h3 style="margin-top:0">✓ '+escapeHtml(title)+'</h3><p>'+escapeHtml(detail)+'</p><p><b>Reference:</b> RS-'+escapeHtml(shortId)+'</p><p>Our team will review it. You can check the status under My activity.</p></div><div class="actions"><button type="button" class="btn" id="rsReceiptActivity">View my activity</button><button type="button" class="btn outline" id="rsReceiptClose">Close</button></div>';
+    $('entryForm').replaceWith(receipt);
+    $('rsReceiptActivity').onclick=()=>{$('modal').classList.remove('open');window.showPage('orders');};
+    $('rsReceiptClose').onclick=()=>$('modal').classList.remove('open');
+    $('modal').classList.add('open');
+  }
   function openSharedListingForm() {
     if(!currentUser){authDialog('signin');return;}
     const form=document.createElement('form');
     form.innerHTML=`
-      <div class="field"><label>Crop</label><select name="crop"><option>Paddy</option><option>Bengal gram</option><option>Jowar</option><option>Maize</option></select></div>
-      <div class="field"><label>Variety (optional)</label><input name="variety"></div>
-      <div class="formrow"><div class="field"><label>Quantity</label><input name="quantity" type="number" min="0.1" step="0.1" required></div><div class="field"><label>Unit</label><select name="unit"><option>Quintal</option><option>Kg</option><option>Tonne</option></select></div></div>
-      <div class="field"><label>Expected price per unit (₹), optional</label><input name="expected_price" type="number" min="1" step="0.01"></div>
-      <div class="field"><label>Village</label><input name="village" required></div>
-      <div class="field"><label>Mandal</label><select name="mandal"><option>Srivella</option><option>Allagadda</option></select></div>
-      <div class="field"><label>Notes</label><textarea name="notes"></textarea></div>
-      <button class="btn" style="width:100%">Submit for review</button>
-      <p class="muted">Your listing will remain pending until an administrator approves it.</p>`;
-    $('modalTitle').textContent='Create a shared crop listing';
+      <p class="muted">Step 1 of 1 · Tell buyers what crop you have.</p>
+      <div class="field"><label>1. Select your crop / మీ పంట</label><select name="crop" required><option>Paddy</option><option>Bengal gram</option><option>Jowar</option><option>Maize</option></select></div>
+      <div class="field"><label>2. How much crop? / ఎంత పంట ఉంది?</label><div style="display:flex;gap:8px"><input name="quantity" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="Example: 25" required style="flex:1"><select name="unit" aria-label="Quantity unit" style="width:130px"><option>Quintal</option><option>Kg</option><option>Tonne</option></select></div></div>
+      <div class="field"><label>3. Your village / మీ గ్రామం</label><input name="village" autocomplete="address-level2" placeholder="Enter village name" required></div>
+      <div class="field"><label>4. Mandal / మండలం</label><select name="mandal" required><option>Srivella</option><option>Allagadda</option></select></div>
+      <button class="btn" style="width:100%">Submit crop / పంట వివరాలు పంపండి</button>
+      <p class="muted">No fee is charged to submit. Your listing appears to buyers only after admin approval. Expected price can be discussed with buyers later.</p>
+      <p class="muted">Need help? Call 96406 21373 or use WhatsApp.</p>`;
+    $('modalTitle').textContent='Sell my crop to buyers';
     $('entryForm').replaceWith(form);form.id='entryForm';
     form.onsubmit=async e=>{
       e.preventDefault();const v=Object.fromEntries(new FormData(form));
-      const payload={farmer_id:currentUser.id,crop:v.crop,variety:v.variety||null,quantity:Number(v.quantity),unit:v.unit,expected_price:v.expected_price?Number(v.expected_price):null,village:v.village,mandal:v.mandal,notes:v.notes||null,status:'pending'};
-      const btn=form.querySelector('button');btn.disabled=true;
-      const {error}=await sb.from('crop_listings').insert(payload);
-      btn.disabled=false;
-      if(error)notify('Listing submission failed: '+error.message);
-      else {$('modal').classList.remove('open');notify('Listing submitted. It will appear after admin approval.');}
+      const quantity=Number(v.quantity);
+      if(!(quantity>0)){notify('Please enter a valid crop quantity.');return;}
+      const btn=form.querySelector('button');btn.disabled=true;btn.textContent='Submitting…';
+      const {data,error}=await sb.from('crop_listings').insert({farmer_id:currentUser.id,crop:v.crop,quantity,unit:v.unit,village:v.village.trim(),mandal:v.mandal,status:'pending'}).select('id').single();
+      if(error){btn.disabled=false;btn.textContent='Submit crop / పంట వివరాలు పంపండి';notify('Listing submission failed: '+error.message);return;}
+      showSubmissionReceipt('Crop details submitted',data.id,'Your crop listing is waiting for admin approval.');
     };
     $('modal').classList.add('open');
   }
@@ -170,18 +180,24 @@
   }
   function machineForm(){
     if(!requireUser())return;
-    modalForm('Register harvester',`
-      <div class="field"><label>Owner / business name</label><input name="owner_name" required></div>
-      <div class="field"><label>Machine type</label><input name="machine_name" required></div>
-      <div class="field"><label>Crops supported (comma separated)</label><input name="crops" placeholder="Paddy, Maize" required></div>
-      <div class="field"><label>Village</label><input name="village" required></div>
-      <div class="field"><label>Mandal</label><select name="mandal"><option>Srivella</option><option>Allagadda</option></select></div>
-      <div class="field"><label>Rate per acre (₹)</label><input name="rate_per_acre" type="number" min="1" step=".01" required></div>
-      <div class="field"><label>Contact phone (optional)</label><input name="contact_phone" type="tel"></div>
-      <button class="btn" style="width:100%">Submit for admin approval</button>`,async e=>{
+    modalForm('Register my machine / యంత్రం నమోదు',`
+      <p class="muted">Register your tractor or harvesting machine so nearby farmers can contact you.</p>
+      <div class="field"><label>1. Owner name / యజమాని పేరు</label><input name="owner_name" autocomplete="name" value="${escapeHtml(currentUser.user_metadata?.full_name||'')}" required></div>
+      <div class="field"><label>2. Machine type / యంత్రం</label><select name="machine_name" required><option value="Paddy harvester">Paddy harvester</option><option value="Tractor">Tractor</option><option value="Rotavator">Rotavator</option><option value="Cultivator">Cultivator</option><option value="Other farm machine">Other farm machine</option></select></div>
+      <div class="field"><label>3. Crops supported / ఏ పంటలకు?</label><input name="crops" placeholder="Paddy, Maize" required></div>
+      <div class="field"><label>4. Your village / గ్రామం</label><input name="village" required></div>
+      <div class="field"><label>5. Mandal / మండలం</label><select name="mandal"><option>Srivella</option><option>Allagadda</option></select></div>
+      <div class="field"><label>6. Rate per acre (₹) / ఎకరాకు ధర</label><input name="rate_per_acre" type="number" inputmode="decimal" min="1" step=".01" placeholder="Example: 2500" required></div>
+      <div class="field"><label>Phone number / ఫోన్ నంబర్</label><input name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your contact number"></div>
+      <button class="btn" style="width:100%">Submit for approval / నమోదు పంపండి</button>
+      <p class="muted">After submitting, send a machine photo on WhatsApp so farmers can identify it. Approval is required before it appears to farmers.</p>`,async e=>{
         e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
-        const {error}=await sb.from('harvester_machines').insert({owner_id:currentUser.id,owner_name:v.owner_name,machine_name:v.machine_name,crops:v.crops.split(',').map(x=>x.trim()).filter(Boolean),village:v.village,mandal:v.mandal,rate_per_acre:Number(v.rate_per_acre),contact_phone:v.contact_phone||null,status:'pending'});
-        if(error)notify('Machine registration failed: '+error.message);else{$('modal').classList.remove('open');notify('Machine submitted for approval.');}
+        const btn=e.currentTarget.querySelector('button');btn.disabled=true;btn.textContent='Submitting…';
+        const {data,error}=await sb.from('harvester_machines').insert({owner_id:currentUser.id,owner_name:v.owner_name.trim(),machine_name:v.machine_name,crops:v.crops.split(',').map(x=>x.trim()).filter(Boolean),village:v.village.trim(),mandal:v.mandal,rate_per_acre:Number(v.rate_per_acre),contact_phone:v.contact_phone||null,status:'pending'}).select('id').single();
+        if(error){btn.disabled=false;btn.textContent='Submit for approval / నమోదు పంపండి';notify('Machine registration failed: '+error.message);return;}
+        showSubmissionReceipt('Machine registration submitted',data.id,'Your machine is pending admin approval. Please send its photo to Rythu Seva on WhatsApp.');
+        const wa=document.createElement('p');wa.innerHTML='<a href="https://wa.me/919640621373?text=Namaskaram%2C%20I%20have%20submitted%20my%20machine%20registration%20(RS-'+encodeURIComponent(String(data.id).slice(0,8).toUpperCase())+').%20I%20am%20sending%20the%20machine%20photo." target="_blank" rel="noopener">Send machine photo on WhatsApp</a>';
+        $('entryForm').appendChild(wa);
       });
   }
   function bookingForm(machineId){
@@ -200,18 +216,19 @@
   }
   function procurementForm(){
     if(!requireUser())return;
-    modalForm('Submit crop to Rythu Seva',`
-      <div class="field"><label>Crop</label><select name="crop"><option>Paddy</option><option>Bengal gram</option><option>Jowar</option><option>Maize</option></select></div>
-      <div class="formrow"><div class="field"><label>Quantity</label><input name="quantity" type="number" min=".1" step=".1" required></div><div class="field"><label>Unit</label><select name="unit"><option>Quintal</option><option>Kg</option><option>Tonne</option></select></div></div>
-      <div class="field"><label>Village</label><input name="village" required></div>
-      <div class="field"><label>Mandal</label><select name="mandal"><option>Srivella</option><option>Allagadda</option></select></div>
-      <div class="field"><label>Expected price per unit (₹), optional</label><input name="expected_price" type="number" min="1" step=".01"></div>
-      <div class="field"><label>Notes / harvest details</label><textarea name="notes"></textarea></div>
-      <button class="btn" style="width:100%">Submit procurement request</button>
-      <p class="muted">Submission is a request, not a confirmed purchase or payment.</p>`,async e=>{
+    modalForm('Sell my crop to Rythu Seva',`
+      <p class="muted">Only 4 details needed. We will call you to arrange inspection.</p>
+      <div class="field"><label>1. Crop / పంట</label><select name="crop"><option>Paddy</option><option>Bengal gram</option><option>Jowar</option><option>Maize</option></select></div>
+      <div class="field"><label>2. Quantity / పరిమాణం</label><div style="display:flex;gap:8px"><input name="quantity" type="number" inputmode="decimal" min=".1" step=".1" placeholder="Example: 25" required style="flex:1"><select name="unit" style="width:130px"><option>Quintal</option><option>Kg</option><option>Tonne</option></select></div></div>
+      <div class="field"><label>3. Village / గ్రామం</label><input name="village" placeholder="Enter village name" required></div>
+      <div class="field"><label>4. Mandal / మండలం</label><select name="mandal"><option>Srivella</option><option>Allagadda</option></select></div>
+      <button class="btn" style="width:100%">Send request / అభ్యర్థన పంపండి</button>
+      <p class="muted">Submitting is not a confirmed purchase. We will inspect the crop and discuss the final rate before purchase.</p>`,async e=>{
         e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
-        const {error}=await sb.from('procurement_requests').insert({farmer_id:currentUser.id,crop:v.crop,quantity:Number(v.quantity),unit:v.unit,village:v.village,mandal:v.mandal,expected_price:v.expected_price?Number(v.expected_price):null,notes:v.notes||null,status:'submitted'});
-        if(error)notify('Procurement request failed: '+error.message);else{$('modal').classList.remove('open');notify('Procurement request submitted.');}
+        const btn=e.currentTarget.querySelector('button');btn.disabled=true;btn.textContent='Submitting…';
+        const {data,error}=await sb.from('procurement_requests').insert({farmer_id:currentUser.id,crop:v.crop,quantity:Number(v.quantity),unit:v.unit,village:v.village.trim(),mandal:v.mandal,status:'submitted'}).select('id').single();
+        if(error){btn.disabled=false;btn.textContent='Send request / అభ్యర్థన పంపండి';notify('Request failed: '+error.message);return;}
+        showSubmissionReceipt('Crop request sent to Rythu Seva',data.id,'Your request is submitted. Our team will contact you for inspection and rate discussion.');
       });
   }
   async function loadMyActivity(){
