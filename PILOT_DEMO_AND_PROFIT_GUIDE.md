@@ -45,11 +45,10 @@ Use separate test accounts and clearly marked test data. Do not use a real UPI t
 
 ### E. Admin crop trading ledger (4 minutes)
 1. Open Admin → Crop Trading & Profit Management.
-2. Choose **Buy and store, sell later** for a demo record; use a farmer called “DEMO ONLY”, a small quantity and notes “TEST – no real purchase”.
-3. Save the test lot, then record a partial sale against it using a test buyer and sample sale rate.
-4. Show remaining stock, expenses, expected profit and realised profit.
-5. Delete/void the test record only if a safe admin correction path exists; otherwise keep it visibly labelled TEST and exclude it from real accounts. Do not mix demo numbers into business books.
-6. Explain the safer real-world method: buyer-first purchase where the buyer, quantity, quality and sale rate are agreed before the farmer is paid.
+2. Show the two buying methods and explain the purchase, expense and sale fields.
+3. Use a separate test Supabase project/database if you want to save a demo lot and record a partial sale. Do not create fake purchases in the live business database: this panel currently has no delete/void control, and test entries would affect the profit totals.
+4. In the live project, show the empty ledger or existing real records without changing them.
+5. Explain the safer real-world method: buyer-first purchase where the buyer, quantity, quality and sale rate are agreed before the farmer is paid.
 
 ## 3. How Rythu Seva can earn money
 
