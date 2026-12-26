@@ -38,25 +38,20 @@
     const form = document.createElement('form');
     function render() {
       const isPhone = mode !== 'admin-email';
-      const isSignup = mode === 'phone-signup';
-      form.innerHTML = isPhone ? `
-        <p class="muted">Sign in using your mobile number and password. No OTP or SMS is used.</p>
+      form.innerHTML = isPhone ? \`
+        <p class="muted">Enter your mobile number and tap Sign in. No password or OTP is needed for this pilot. Your number is saved only as a contact detail; it does not verify who you are.</p>
         <div class="field"><label>Mobile number / మొబైల్ నంబర్</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit Indian mobile number" maxlength="14" required></div>
-        ${isSignup ? '<div class="field"><label>Your name / మీ పేరు</label><input name="full_name" autocomplete="name" placeholder="Enter your name" required></div>' : ''}
-        <div class="field"><label>Password / పాస్‌వర్డ్</label><input name="password" type="password" autocomplete="${isSignup ? 'new-password' : 'current-password'}" minlength="8" placeholder="At least 8 characters" required></div>
-        <button class="btn" style="width:100%">${isSignup ? 'Create account / ఖాతా సృష్టించండి' : 'Sign in / లాగిన్'}</button>
-        <p class="muted">${isSignup ? 'Create a farmer or buyer account with your phone number.' : 'New to Rythu Seva?'} <a href="#" id="rsTogglePhoneMode">${isSignup ? 'Already registered? Sign in' : 'Create account'}</a></p>
-        <p class="muted">Existing administrator? <a href="#" id="rsAdminEmailMode">Use existing admin login</a></p>
-      ` : `
-        <p class="muted">Use your existing administrator email and password. New email registrations are disabled.</p>
+        <button class="btn" style="width:100%">Sign in / లాగిన్</button>
+        <p class="muted">Pilot access uses a device-based session. If you change or clear your browser/device, this account cannot be recovered using the phone number alone.</p>
+        <p class="muted">Administrator? <a href="#" id="rsAdminEmailMode">Use existing admin login</a></p>
+      \` : \`
+        <p class="muted">Use your existing administrator email and password. Farmer sign-in is separate.</p>
         <div class="field"><label>Admin email</label><input name="email" type="email" autocomplete="username" required></div>
         <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
         <button class="btn" style="width:100%">Admin sign in</button>
         <p class="muted"><a href="#" id="rsBackToPhone">Back to phone login</a></p>
-      `;
+      \`;
       $('modalTitle').textContent = isPhone ? 'Phone number login' : 'Existing administrator login';
-      const toggle = form.querySelector('#rsTogglePhoneMode');
-      if (toggle) toggle.onclick = e => { e.preventDefault(); mode = isSignup ? 'phone-signin' : 'phone-signup'; render(); };
       const admin = form.querySelector('#rsAdminEmailMode');
       if (admin) admin.onclick = e => { e.preventDefault(); mode = 'admin-email'; render(); };
       const back = form.querySelector('#rsBackToPhone');
@@ -77,22 +72,17 @@
           const digits = String(v.phone || '').replace(/\D/g, '');
           const phone = digits.length === 10 ? '+91' + digits : (digits.length === 12 && digits.startsWith('91') ? '+' + digits : (String(v.phone || '').trim().startsWith('+') ? '+' + digits : ''));
           if (!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error('Enter a valid mobile number with country code, or a 10-digit Indian number.');
-          if (mode === 'phone-signup') {
-            if (String(v.password || '').length < 8) throw new Error('Password must contain at least 8 characters.');
-            result = await sb.auth.signUp({ phone, password: String(v.password), options: { data: { full_name: String(v.full_name || '').trim(), preferred_language: 'te' } } });
-            if (!result.error && !result.data?.session) {
-              throw new Error('Phone confirmation is still enabled in Supabase. To use login without OTP, disable phone confirmations in Supabase Authentication settings, then try registration again. No SMS was sent by this website.');
-            }
-          } else {
-            result = await sb.auth.signInWithPassword({ phone, password: String(v.password || '') });
+          result = await sb.auth.signInAnonymously({ options: { data: { phone, preferred_language: 'te' } } });
+          if (result.error && /anonymous|disabled|not enabled/i.test(result.error.message || '')) {
+            throw new Error('Phone-only pilot sign-in is not enabled yet. In Supabase, enable Anonymous Sign-Ins under Authentication settings, then try again.');
           }
         }
         if (result.error) throw result.error;
         $('modal').classList.remove('open');
-        notify(mode === 'admin-email' ? 'Administrator signed in.' : 'Signed in successfully.');
+        notify(mode === 'admin-email' ? 'Administrator signed in.' : 'Signed in for this device. Your phone number is saved as a contact detail.');
       } catch (err) {
         notify(err.message || 'Could not sign in. Please check your details and try again.');
-        if (btn) { btn.disabled = false; btn.textContent = mode === 'admin-email' ? 'Admin sign in' : (mode === 'phone-signup' ? 'Create account / ఖాతా సృష్టించండి' : 'Sign in / లాగిన్'); }
+        if (btn) { btn.disabled = false; btn.textContent = mode === 'admin-email' ? 'Admin sign in' : 'Sign in / లాగిన్'; }
       }
     };
     $('modal').classList.add('open');
@@ -105,7 +95,7 @@
   $('rsSignOut').onclick=async()=>{const {error}=await sb.auth.signOut(); if(error)notify(error.message);};
   function showAuth(user) {
     currentUser=user;
-    $('rsAuthState').textContent=user ? (user.phone || user.email || 'Signed in') : 'Not signed in';
+    $('rsAuthState').textContent=user ? (user.phone || user.user_metadata?.phone || user.email || 'Signed in') : 'Not signed in';
     $('rsSignIn').style.display=user?'none':'inline-block';
     if($('rsSignUp')) $('rsSignUp').style.display='none';
     $('rsSignOut').style.display=user?'inline-block':'none';
