@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-26T03:51:20.294809+00:00",
+  "generated_at_utc": "2026-12-26T06:59:38.142666+00:00",
   "source": "AGMARKNET-derived data accessed through India API (third-party service)",
   "source_url": "https://api.dharun.dev/docs/mandi",
   "district": "Nandyal",
@@ -12,8 +12,7 @@
   ],
   "returned_crops": [
     "jowar",
-    "maize",
-    "paddy"
+    "maize"
   ],
   "data": [
     {
@@ -23,48 +22,8 @@
       "market": "Allagadda APMC",
       "min_price": 2500,
       "modal_price": 2700,
-      "max_price": 2800,
-      "arrival_date": "2026-12-25"
-    },
-    {
-      "commodity": "Paddy(Common)",
-      "variety": "Sona Masuri (OLD)",
-      "grade": "FAQ",
-      "market": "Atmakur (Nandyal District) APMC",
-      "min_price": 2380,
-      "modal_price": 2410,
-      "max_price": 2440,
-      "arrival_date": "2026-12-25"
-    },
-    {
-      "commodity": "Jowar(Sorghum)",
-      "variety": "Jowar ( White)",
-      "grade": "FAQ",
-      "market": "Banaganapalli APMC",
-      "min_price": 3500,
-      "modal_price": 3700,
-      "max_price": 4000,
-      "arrival_date": "2026-12-25"
-    },
-    {
-      "commodity": "Maize",
-      "variety": "Local",
-      "grade": "FAQ",
-      "market": "Banaganapalli APMC",
-      "min_price": 2200,
-      "modal_price": 2300,
-      "max_price": 2400,
-      "arrival_date": "2026-12-25"
-    },
-    {
-      "commodity": "Paddy(Common)",
-      "variety": "Sona Masuri (OLD)",
-      "grade": "FAQ",
-      "market": "Banaganapalli APMC",
-      "min_price": 2300,
-      "modal_price": 2500,
-      "max_price": 2600,
-      "arrival_date": "2026-12-25"
+      "max_price": 2850,
+      "arrival_date": "2026-12-26"
     },
     {
       "commodity": "Jowar(Sorghum)",
@@ -74,7 +33,7 @@
       "min_price": 3500,
       "modal_price": 3700,
       "max_price": 3900,
-      "arrival_date": "2026-12-25"
+      "arrival_date": "2026-12-26"
     }
   ]
 }
