@@ -33,34 +33,43 @@
     return;
   }
 
-  function authDialog(mode) {
+  function authDialog() {
     const form = document.createElement('form');
     form.innerHTML = `
-      <div class="field"><label>Full name</label><input name="full_name" autocomplete="name" ${mode==='signup'?'required':' '}></div>
-      <div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" required></div>
-      <div class="field"><label>Password</label><input name="password" type="password" minlength="8" autocomplete="${mode==='signup'?'new-password':'current-password'}" required></div>
-      <button class="btn" style="width:100%">${mode==='signup'?'Create account':'Sign in'}</button>
-      <p class="muted">Email confirmation may be required. Phone OTP is not configured yet.</p>`;
-    $('modalTitle').textContent = mode==='signup'?'Create your Rythu Seva account':'Sign in to Rythu Seva';
+      <p class="muted">Enter your mobile number. We will send you a one-time password (OTP) by SMS.</p>
+      <div class="field"><label>Mobile number / మొబైల్ నంబర్</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit Indian mobile number" maxlength="14" required></div>
+      <div class="field"><label>Your name / మీ పేరు (new users)</label><input name="full_name" autocomplete="name" placeholder="Enter your name"></div>
+      <button class="btn" style="width:100%">Send OTP / OTP పంపండి</button>
+      <p class="muted">No email or password is needed. Standard SMS charges may apply.</p>`;
+    $('modalTitle').textContent='Sign in with mobile number';
     $('entryForm').replaceWith(form); form.id='entryForm';
     form.onsubmit = async e => {
       e.preventDefault();
       const v=Object.fromEntries(new FormData(form));
-      const btn=form.querySelector('button'); btn.disabled=true; btn.textContent='Please wait…';
+      const digits=String(v.phone||'').replace(/\\D/g,'');
+      const phone=digits.length===10?'+91'+digits:(digits.length===12&&digits.startsWith('91')?'+'+digits:(String(v.phone||'').trim().startsWith('+')?'+'+digits:''));
+      if(!/^\\+[1-9]\\d{7,14}$/.test(phone)){notify('Enter a valid mobile number with country code, or a 10-digit Indian number.');return;}
+      const btn=form.querySelector('button');btn.disabled=true;btn.textContent='Sending OTP…';
       try {
-        if(mode==='signup') {
-          const {data,error}=await sb.auth.signUp({email:v.email,password:v.password,options:{data:{full_name:v.full_name,preferred_language:'te'}}});
-          if(error) throw error;
-          if(data.session) notify('Account created and signed in.');
-          else notify('Account created. Check your email to confirm, then sign in.');
-        } else {
-          const {error}=await sb.auth.signInWithPassword({email:v.email,password:v.password});
-          if(error) throw error;
-          notify('Signed in successfully.');
-        }
-        $('modal').classList.remove('open');
-      } catch(err) { notify(err.message || 'Authentication failed.'); }
-      finally { btn.disabled=false; btn.textContent=mode==='signup'?'Create account':'Sign in'; }
+        const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{full_name:String(v.full_name||'').trim(),preferred_language:'te'}}});
+        if(error) throw error;
+        form.innerHTML=`
+          <p class="notice success">OTP sent to <b>${escapeHtml(phone)}</b>. Enter the 6-digit code received by SMS.</p>
+          <div class="field"><label>SMS OTP / OTP కోడ్</label><input name="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+          <button class="btn" style="width:100%">Verify and sign in / ధృవీకరించండి</button>
+          <button class="btn outline" id="rsResendOtp" type="button" style="width:100%;margin-top:8px">Resend OTP</button>
+          <p class="muted">If the code does not arrive, check the number and try again later.</p>`;
+        form.onsubmit=async ev=>{
+          ev.preventDefault();
+          const token=new FormData(form).get('token');
+          const verifyButton=form.querySelector('button[type="submit"],button:not([type])');
+          if(verifyButton){verifyButton.disabled=true;verifyButton.textContent='Verifying…';}
+          const {error:verifyError}=await sb.auth.verifyOtp({phone,token:String(token||'').trim(),type:'sms'});
+          if(verifyError){notify(verifyError.message);if(verifyButton){verifyButton.disabled=false;verifyButton.textContent='Verify and sign in / ధృవీకరించండి';}return;}
+          $('modal').classList.remove('open');notify('Signed in successfully.');
+        };
+        $('rsResendOtp').onclick=async()=>{const {error:resendError}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});if(resendError)notify(resendError.message);else notify('A new OTP has been sent.');};
+      } catch(err) { notify(err.message || 'Could not send OTP.'); btn.disabled=false; btn.textContent='Send OTP / OTP పంపండి'; }
     };
     $('modal').classList.add('open');
   }
@@ -68,14 +77,13 @@
     const t=$('toast'); t.textContent=message; t.style.display='block';
     clearTimeout(notify.timer); notify.timer=setTimeout(()=>t.style.display='none',3500);
   }
-  $('rsSignIn').onclick=()=>authDialog('signin');
-  $('rsSignUp').onclick=()=>authDialog('signup');
+  $('rsSignIn').onclick=()=>authDialog();
   $('rsSignOut').onclick=async()=>{const {error}=await sb.auth.signOut(); if(error)notify(error.message);};
   function showAuth(user) {
     currentUser=user;
-    $('rsAuthState').textContent=user ? (user.email || 'Signed in') : 'Not signed in';
+    $('rsAuthState').textContent=user ? (user.phone || user.email || 'Signed in') : 'Not signed in';
     $('rsSignIn').style.display=user?'none':'inline-block';
-    $('rsSignUp').style.display=user?'none':'inline-block';
+    if($('rsSignUp')) $('rsSignUp').style.display='none';
     $('rsSignOut').style.display=user?'inline-block':'none';
   }
   async function loadRemoteListings() {
@@ -103,7 +111,7 @@
   }
   function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   async function submitOffer(listingId) {
-    if(!currentUser){authDialog('signin');return;}
+    if(!currentUser){authDialog();return;}
     const listing=remoteListings.find(x=>x.id===listingId); if(!listing)return;
     const price=prompt('Enter your offer price per '+listing.unit+':'); if(price===null)return;
     const qty=prompt('Quantity wanted (maximum '+listing.quantity+' '+listing.unit+'):',String(listing.quantity)); if(qty===null)return;
