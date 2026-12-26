@@ -74,9 +74,9 @@
         if (mode === 'admin-email') {
           result = await sb.auth.signInWithPassword({ email: String(v.email || '').trim(), password: String(v.password || '') });
         } else {
-          const digits = String(v.phone || '').replace(/\\D/g, '');
+          const digits = String(v.phone || '').replace(/\D/g, '');
           const phone = digits.length === 10 ? '+91' + digits : (digits.length === 12 && digits.startsWith('91') ? '+' + digits : (String(v.phone || '').trim().startsWith('+') ? '+' + digits : ''));
-          if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) throw new Error('Enter a valid mobile number with country code, or a 10-digit Indian number.');
+          if (!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error('Enter a valid mobile number with country code, or a 10-digit Indian number.');
           if (mode === 'phone-signup') {
             if (String(v.password || '').length < 8) throw new Error('Password must contain at least 8 characters.');
             result = await sb.auth.signUp({ phone, password: String(v.password), options: { data: { full_name: String(v.full_name || '').trim(), preferred_language: 'te' } } });
