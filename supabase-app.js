@@ -141,7 +141,7 @@
   }
   // Replace the local-only listing creation and buyer-offer paths with shared database operations.
   const originalOpenForm=window.openForm;
-  window.openForm=function(type){if(type==='listing')return openSharedListingForm();return originalOpenForm(type);};
+  window.openForm=function(type){if(type==='listing')return openSharedListingForm();if(type==='machine')return machineForm();if(type==='procurement')return procurementForm();return originalOpenForm(type);};
   window.makeOffer=function(){notify('Please select an approved shared listing to make an offer.');};
   $('cropSearch').addEventListener('input',()=>{});
   $('cropFilter').addEventListener('change',()=>{});
