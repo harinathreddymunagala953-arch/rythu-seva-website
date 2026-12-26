@@ -49,7 +49,7 @@
   }
   function loadApp(){
     loadScript('./supabase-client.js?v=20261226-authfix',function(){
-      loadScript('./supabase-app.js?v=20261226-authfix',function(){
+      loadScript('./supabase-app.js?v=20261226-phonefix2',function(){
         const state=document.getElementById('rsAuthState');
         if(state && state.textContent==='Checking account connection…') state.textContent='Account service loaded. You can sign in.';
         loadScript('./crop-trading.js?v=20261226-trading1',function(){},function(){
