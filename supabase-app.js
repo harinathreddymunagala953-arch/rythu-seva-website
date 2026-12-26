@@ -38,19 +38,19 @@
     const form = document.createElement('form');
     function render() {
       const isPhone = mode !== 'admin-email';
-      form.innerHTML = isPhone ? \`
+      form.innerHTML = isPhone ? `
         <p class="muted">Enter your mobile number and tap Sign in. No password or OTP is needed for this pilot. Your number is saved only as a contact detail; it does not verify who you are.</p>
         <div class="field"><label>Mobile number / మొబైల్ నంబర్</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit Indian mobile number" maxlength="14" required></div>
         <button class="btn" style="width:100%">Sign in / లాగిన్</button>
         <p class="muted">Pilot access uses a device-based session. If you change or clear your browser/device, this account cannot be recovered using the phone number alone.</p>
         <p class="muted">Administrator? <a href="#" id="rsAdminEmailMode">Use existing admin login</a></p>
-      \` : \`
+      ` : `
         <p class="muted">Use your existing administrator email and password. Farmer sign-in is separate.</p>
         <div class="field"><label>Admin email</label><input name="email" type="email" autocomplete="username" required></div>
         <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
         <button class="btn" style="width:100%">Admin sign in</button>
         <p class="muted"><a href="#" id="rsBackToPhone">Back to phone login</a></p>
-      \`;
+      `;
       $('modalTitle').textContent = isPhone ? 'Phone number login' : 'Existing administrator login';
       const admin = form.querySelector('#rsAdminEmailMode');
       if (admin) admin.onclick = e => { e.preventDefault(); mode = 'admin-email'; render(); };
