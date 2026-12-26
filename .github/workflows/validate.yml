@@ -45,6 +45,7 @@ jobs:
         run: |
           node --check supabase-client.js
           node --check supabase-app.js
+          node --check crop-trading.js
           python - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
