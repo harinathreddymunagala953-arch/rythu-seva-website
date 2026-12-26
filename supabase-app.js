@@ -34,42 +34,66 @@
   }
 
   function authDialog() {
+    let mode = 'phone-signin';
     const form = document.createElement('form');
-    form.innerHTML = `
-      <p class="muted">Enter your mobile number. We will send you a one-time password (OTP) by SMS.</p>
-      <div class="field"><label>Mobile number / మొబైల్ నంబర్</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit Indian mobile number" maxlength="14" required></div>
-      <div class="field"><label>Your name / మీ పేరు (new users)</label><input name="full_name" autocomplete="name" placeholder="Enter your name"></div>
-      <button class="btn" style="width:100%">Send OTP / OTP పంపండి</button>
-      <p class="muted">No email or password is needed. Standard SMS charges may apply.</p>`;
-    $('modalTitle').textContent='Sign in with mobile number';
-    $('entryForm').replaceWith(form); form.id='entryForm';
+    function render() {
+      const isPhone = mode !== 'admin-email';
+      const isSignup = mode === 'phone-signup';
+      form.innerHTML = isPhone ? `
+        <p class="muted">Sign in using your mobile number and password. No OTP or SMS is used.</p>
+        <div class="field"><label>Mobile number / మొబైల్ నంబర్</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit Indian mobile number" maxlength="14" required></div>
+        ${isSignup ? '<div class="field"><label>Your name / మీ పేరు</label><input name="full_name" autocomplete="name" placeholder="Enter your name" required></div>' : ''}
+        <div class="field"><label>Password / పాస్‌వర్డ్</label><input name="password" type="password" autocomplete="${isSignup ? 'new-password' : 'current-password'}" minlength="8" placeholder="At least 8 characters" required></div>
+        <button class="btn" style="width:100%">${isSignup ? 'Create account / ఖాతా సృష్టించండి' : 'Sign in / లాగిన్'}</button>
+        <p class="muted">${isSignup ? 'Create a farmer or buyer account with your phone number.' : 'New to Rythu Seva?'} <a href="#" id="rsTogglePhoneMode">${isSignup ? 'Already registered? Sign in' : 'Create account'}</a></p>
+        <p class="muted">Existing administrator? <a href="#" id="rsAdminEmailMode">Use existing admin login</a></p>
+      ` : `
+        <p class="muted">Use your existing administrator email and password. New email registrations are disabled.</p>
+        <div class="field"><label>Admin email</label><input name="email" type="email" autocomplete="username" required></div>
+        <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
+        <button class="btn" style="width:100%">Admin sign in</button>
+        <p class="muted"><a href="#" id="rsBackToPhone">Back to phone login</a></p>
+      `;
+      $('modalTitle').textContent = isPhone ? 'Phone number login' : 'Existing administrator login';
+      const toggle = form.querySelector('#rsTogglePhoneMode');
+      if (toggle) toggle.onclick = e => { e.preventDefault(); mode = isSignup ? 'phone-signin' : 'phone-signup'; render(); };
+      const admin = form.querySelector('#rsAdminEmailMode');
+      if (admin) admin.onclick = e => { e.preventDefault(); mode = 'admin-email'; render(); };
+      const back = form.querySelector('#rsBackToPhone');
+      if (back) back.onclick = e => { e.preventDefault(); mode = 'phone-signin'; render(); };
+    }
+    render();
+    $('entryForm').replaceWith(form); form.id = 'entryForm';
     form.onsubmit = async e => {
       e.preventDefault();
-      const v=Object.fromEntries(new FormData(form));
-      const digits=String(v.phone||'').replace(/\\D/g,'');
-      const phone=digits.length===10?'+91'+digits:(digits.length===12&&digits.startsWith('91')?'+'+digits:(String(v.phone||'').trim().startsWith('+')?'+'+digits:''));
-      if(!/^\\+[1-9]\\d{7,14}$/.test(phone)){notify('Enter a valid mobile number with country code, or a 10-digit Indian number.');return;}
-      const btn=form.querySelector('button');btn.disabled=true;btn.textContent='Sending OTP…';
+      const v = Object.fromEntries(new FormData(form));
+      const btn = form.querySelector('button[type="submit"],button:not([type])');
+      if (btn) { btn.disabled = true; btn.textContent = 'Please wait…'; }
       try {
-        const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{full_name:String(v.full_name||'').trim(),preferred_language:'te'}}});
-        if(error) throw error;
-        form.innerHTML=`
-          <p class="notice success">OTP sent to <b>${escapeHtml(phone)}</b>. Enter the 6-digit code received by SMS.</p>
-          <div class="field"><label>SMS OTP / OTP కోడ్</label><input name="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
-          <button class="btn" style="width:100%">Verify and sign in / ధృవీకరించండి</button>
-          <button class="btn outline" id="rsResendOtp" type="button" style="width:100%;margin-top:8px">Resend OTP</button>
-          <p class="muted">If the code does not arrive, check the number and try again later.</p>`;
-        form.onsubmit=async ev=>{
-          ev.preventDefault();
-          const token=new FormData(form).get('token');
-          const verifyButton=form.querySelector('button[type="submit"],button:not([type])');
-          if(verifyButton){verifyButton.disabled=true;verifyButton.textContent='Verifying…';}
-          const {error:verifyError}=await sb.auth.verifyOtp({phone,token:String(token||'').trim(),type:'sms'});
-          if(verifyError){notify(verifyError.message);if(verifyButton){verifyButton.disabled=false;verifyButton.textContent='Verify and sign in / ధృవీకరించండి';}return;}
-          $('modal').classList.remove('open');notify('Signed in successfully.');
-        };
-        $('rsResendOtp').onclick=async()=>{const {error:resendError}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});if(resendError)notify(resendError.message);else notify('A new OTP has been sent.');};
-      } catch(err) { notify(err.message || 'Could not send OTP.'); btn.disabled=false; btn.textContent='Send OTP / OTP పంపండి'; }
+        let result;
+        if (mode === 'admin-email') {
+          result = await sb.auth.signInWithPassword({ email: String(v.email || '').trim(), password: String(v.password || '') });
+        } else {
+          const digits = String(v.phone || '').replace(/\\D/g, '');
+          const phone = digits.length === 10 ? '+91' + digits : (digits.length === 12 && digits.startsWith('91') ? '+' + digits : (String(v.phone || '').trim().startsWith('+') ? '+' + digits : ''));
+          if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) throw new Error('Enter a valid mobile number with country code, or a 10-digit Indian number.');
+          if (mode === 'phone-signup') {
+            if (String(v.password || '').length < 8) throw new Error('Password must contain at least 8 characters.');
+            result = await sb.auth.signUp({ phone, password: String(v.password), options: { data: { full_name: String(v.full_name || '').trim(), preferred_language: 'te' } } });
+            if (!result.error && !result.data?.session) {
+              throw new Error('Phone confirmation is still enabled in Supabase. To use login without OTP, disable phone confirmations in Supabase Authentication settings, then try registration again. No SMS was sent by this website.');
+            }
+          } else {
+            result = await sb.auth.signInWithPassword({ phone, password: String(v.password || '') });
+          }
+        }
+        if (result.error) throw result.error;
+        $('modal').classList.remove('open');
+        notify(mode === 'admin-email' ? 'Administrator signed in.' : 'Signed in successfully.');
+      } catch (err) {
+        notify(err.message || 'Could not sign in. Please check your details and try again.');
+        if (btn) { btn.disabled = false; btn.textContent = mode === 'admin-email' ? 'Admin sign in' : (mode === 'phone-signup' ? 'Create account / ఖాతా సృష్టించండి' : 'Sign in / లాగిన్'); }
+      }
     };
     $('modal').classList.add('open');
   }
