@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-27T06:58:20.260701+00:00",
+  "generated_at_utc": "2026-12-27T09:45:19.692252+00:00",
   "source": "AGMARKNET-derived data accessed through India API (third-party service)",
   "source_url": "https://api.dharun.dev/docs/mandi",
   "district": "Nandyal",
@@ -11,7 +11,9 @@
     "Maize"
   ],
   "returned_crops": [
-    "maize"
+    "jowar",
+    "maize",
+    "paddy"
   ],
   "data": [
     {
@@ -22,6 +24,26 @@
       "min_price": 2400,
       "modal_price": 2600,
       "max_price": 2700,
+      "arrival_date": "2026-12-27"
+    },
+    {
+      "commodity": "Paddy(Common)",
+      "variety": "Sona Masuri (OLD)",
+      "grade": "FAQ",
+      "market": "Atmakur (Nandyal District) APMC",
+      "min_price": 2350,
+      "modal_price": 2400,
+      "max_price": 2441,
+      "arrival_date": "2026-12-27"
+    },
+    {
+      "commodity": "Jowar(Sorghum)",
+      "variety": "Jowar ( White)",
+      "grade": "FAQ",
+      "market": "Koilkunta APMC",
+      "min_price": 3500,
+      "modal_price": 3700,
+      "max_price": 3900,
       "arrival_date": "2026-12-27"
     }
   ]
