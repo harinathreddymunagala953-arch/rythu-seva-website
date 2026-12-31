@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-31T09:54:24.627450+00:00",
+  "generated_at_utc": "2026-12-31T12:57:59.342257+00:00",
   "source": "AGMARKNET-derived data accessed through India API (third-party service)",
   "source_url": "https://api.dharun.dev/docs/mandi",
   "district": "Nandyal",
@@ -25,6 +25,36 @@
       "min_price": 2350,
       "modal_price": 2400,
       "max_price": 2440,
+      "arrival_date": "2026-12-31"
+    },
+    {
+      "commodity": "Jowar(Sorghum)",
+      "variety": "Jowar ( White)",
+      "grade": "FAQ",
+      "market": "Banaganapalli APMC",
+      "min_price": 3500,
+      "modal_price": 3700,
+      "max_price": 3900,
+      "arrival_date": "2026-12-31"
+    },
+    {
+      "commodity": "Maize",
+      "variety": "Local",
+      "grade": "FAQ",
+      "market": "Banaganapalli APMC",
+      "min_price": 2200,
+      "modal_price": 2300,
+      "max_price": 2400,
+      "arrival_date": "2026-12-31"
+    },
+    {
+      "commodity": "Paddy(Common)",
+      "variety": "Sona Masuri (OLD)",
+      "grade": "FAQ",
+      "market": "Banaganapalli APMC",
+      "min_price": 2300,
+      "modal_price": 2500,
+      "max_price": 2600,
       "arrival_date": "2026-12-31"
     },
     {
