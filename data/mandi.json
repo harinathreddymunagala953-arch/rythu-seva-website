@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2027-01-02T03:51:48.179166+00:00",
+  "generated_at_utc": "2027-01-02T06:59:05.380692+00:00",
   "source": "AGMARKNET-derived data accessed through India API (third-party service)",
   "source_url": "https://api.dharun.dev/docs/mandi",
   "district": "Nandyal",
@@ -12,49 +12,18 @@
   ],
   "returned_crops": [
     "jowar",
-    "maize",
-    "paddy"
+    "maize"
   ],
   "data": [
-    {
-      "commodity": "Paddy(Common)",
-      "variety": "Sona Masuri (OLD)",
-      "grade": "FAQ",
-      "market": "Atmakur (Nandyal District) APMC",
-      "min_price": 2360,
-      "modal_price": 2390,
-      "max_price": 2430,
-      "arrival_date": "2027-01-01"
-    },
-    {
-      "commodity": "Jowar(Sorghum)",
-      "variety": "Jowar ( White)",
-      "grade": "FAQ",
-      "market": "Banaganapalli APMC",
-      "min_price": 3500,
-      "modal_price": 3700,
-      "max_price": 3950,
-      "arrival_date": "2027-01-01"
-    },
     {
       "commodity": "Maize",
       "variety": "Local",
       "grade": "FAQ",
-      "market": "Banaganapalli APMC",
-      "min_price": 2200,
-      "modal_price": 2300,
-      "max_price": 2400,
-      "arrival_date": "2027-01-01"
-    },
-    {
-      "commodity": "Paddy(Common)",
-      "variety": "Sona Masuri (OLD)",
-      "grade": "FAQ",
-      "market": "Banaganapalli APMC",
-      "min_price": 2300,
-      "modal_price": 2500,
-      "max_price": 2600,
-      "arrival_date": "2027-01-01"
+      "market": "Allagadda APMC",
+      "min_price": 2450,
+      "modal_price": 2600,
+      "max_price": 2750,
+      "arrival_date": "2027-01-02"
     },
     {
       "commodity": "Jowar(Sorghum)",
@@ -64,27 +33,7 @@
       "min_price": 3500,
       "modal_price": 3700,
       "max_price": 3900,
-      "arrival_date": "2027-01-01"
-    },
-    {
-      "commodity": "Maize",
-      "variety": "Hybrid",
-      "grade": "FAQ",
-      "market": "Nandikotkur APMC",
-      "min_price": 2200,
-      "modal_price": 2300,
-      "max_price": 2410,
-      "arrival_date": "2027-01-01"
-    },
-    {
-      "commodity": "Paddy(Fine/Superfine/Grade A)",
-      "variety": "Sona Mahsuri",
-      "grade": "FAQ",
-      "market": "Panyam APMC",
-      "min_price": 2500,
-      "modal_price": 2500,
-      "max_price": 2500,
-      "arrival_date": "2027-01-01"
+      "arrival_date": "2027-01-02"
     }
   ]
 }
